@@ -14,7 +14,9 @@ An autoplot module may define a ``Params`` model::
 The one model both describes the widgets and types the context handed to the
 plotter.  Parsing of the request stays with ``get_autoplot_context``, which
 is generally lenient (bad values fall back to defaults), the model then
-validates and types its output. Invalid map sectors are rejected.
+validates and types its output. Invalid map sectors are rejected. The plot
+endpoint also rejects unknown underscore-prefixed station IDs, while
+preserving supported ``_ALL`` selections.
 """
 
 import re
