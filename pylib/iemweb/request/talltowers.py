@@ -153,9 +153,8 @@ def application(environ, start_response):
             v1 = v
             v2 = ""
             if "_" in v:
-                tokens = v.split("_")
-                v1 = tokens[0]
-                v2 = f"_{tokens[1]}"
+                v1, v2 = v.split("_", maxsplit=1)
+                v2 = f"_{v2}"
             colname = f"{v1}_{z}m{v2}"
             if colname not in columns:
                 continue
