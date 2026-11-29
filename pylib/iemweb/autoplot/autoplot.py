@@ -212,6 +212,25 @@ def get_res_by_fmt(p: int, fmt: str, fdict: dict):
         fdict.update(meta["gallery"])
     # Allow returning of javascript as a string
     ctx = get_autoplot_context(fdict, meta)
+    for arg in meta["arguments"]:
+        if arg["type"] not in ("station", "zstation", "sid", "networkselect"):
+            continue
+        name = arg["name"]
+        value = ctx.get(name)
+        if not isinstance(value, str) or not value.startswith("_"):
+            continue
+        suffix = name[-1] if name[-1] in "12345" else ""
+        if value in ctx[f"_nt{suffix}"].sts:
+            continue
+        if value == "_ALL" and (
+            arg.get("all", False)
+            or (
+                arg["type"] == "networkselect"
+                and ctx[f"network{suffix}"] == "WFO"
+            )
+        ):
+            continue
+        raise UnknownStationException("Unknown station provided.")
     # Pivot context into typed Params model
     try:
         ctx = mod.Params.model_validate(ctx)

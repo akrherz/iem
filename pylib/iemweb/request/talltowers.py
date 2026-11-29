@@ -77,7 +77,7 @@ class Schema(CGIModel):
             description="Start of the period of interest",
         ),
     ] = None
-    station: ListOrCSVType = Field(..., description="Station(s) to query")
+    station: Annotated[ListOrCSVType, Field(description="Station(s) to query")]
     var: Annotated[
         ListOrCSVType,
         Field(
@@ -152,8 +152,8 @@ def application(environ, start_response):
         for v in varnames:
             v1 = v
             v2 = ""
-            if v.find("_") > -1:
-                v1, v2 = v.split("_")
+            if "_" in v:
+                v1, v2 = v.split("_", maxsplit=1)
                 v2 = f"_{v2}"
             colname = f"{v1}_{z}m{v2}"
             if colname not in columns:
@@ -193,7 +193,7 @@ def application(environ, start_response):
         start_response("200 OK", headers)
         sio = StringIO()
         df.to_csv(sio, sep="," if fmt == "comma" else "\t", index=False)
-        return [sio.getvalue().encode("utf8")]
+        return sio.getvalue()
 
     # Excel
     bio = BytesIO()

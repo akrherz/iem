@@ -3,11 +3,12 @@
 import glob
 import re
 from datetime import date
+from types import SimpleNamespace
 from typing import Annotated
 
 import pytest
 from iemweb.autoplot import ARG_STATION
-from iemweb.autoplot.autoplot import get_res_by_fmt
+from iemweb.autoplot.autoplot import Schema, get_res_by_fmt, workflow
 from iemweb.autoplot.description import (
     CSectorArg,
     IntArg,
@@ -22,7 +23,7 @@ from iemweb.autoplot.params import AutoplotParams
 from iemweb.autoplot.reference import CSECTORS
 from pydantic import Field, ValidationError
 from pyiem.autoplot import get_autoplot_context
-from pyiem.exceptions import BadWebRequest
+from pyiem.exceptions import BadWebRequest, UnknownStationException
 
 
 def test_arg_to_dict_omits_defaults():
@@ -228,3 +229,101 @@ def test_csector_rejected_by_plot_endpoint():
     """The plot endpoint rejects an invalid sector before plotting."""
     with pytest.raises(BadWebRequest, match="Invalid sector for sector"):
         get_res_by_fmt(84, "png", {"sector": "XX"})
+
+
+@pytest.mark.parametrize(
+    ("plot", "field", "station"),
+    [
+        (71, "zstation", "_ALL"),
+        (71, "zstation", "_UNKNOWN"),
+        (71, "zstation", "UNKNOWN"),
+        (1, "station", "_UNKNOWN"),
+        (250, "zstation1", "_UNKNOWN"),
+        (208, "wfo", "_UNKNOWN"),
+    ],
+)
+def test_unknown_station_rejected_by_plot_endpoint(
+    monkeypatch, plot, field, station
+):
+    """Unknown station identifiers do not reach the plotter."""
+    monkeypatch.setattr(
+        "pyiem.autoplot.NetworkTable",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            sts={name: {"name": name} for name in ("DSM", "AMW", "IATAME")}
+        ),
+    )
+    mod = import_script(plot)
+    monkeypatch.setattr(mod, "plotter", lambda _ctx: "plotted")
+    with pytest.raises(UnknownStationException):
+        get_res_by_fmt(plot, "png", {field: station})
+
+
+@pytest.mark.parametrize(
+    ("plot", "params", "expected"),
+    [
+        (71, {"zstation": "DSM"}, "DSM"),
+        (50, {"station": "_ALL"}, "_ALL"),
+        (208, {"wfo": "_ALL"}, "_ALL"),
+        (250, {"zstation1": "DSM", "zstation2": "_OTHER"}, "_OTHER"),
+    ],
+)
+def test_station_selection_reaches_plotter(
+    monkeypatch, plot, params, expected
+):
+    """Known stations and supported all-office selections remain usable."""
+    monkeypatch.setattr(
+        "pyiem.autoplot.NetworkTable",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            sts={"DSM": {"name": "DSM"}, "_OTHER": {"name": "Other"}}
+        ),
+    )
+    mod = import_script(plot)
+    field = next(iter(params))
+    if "zstation2" in params:
+        field = "zstation2"
+    monkeypatch.setattr(mod, "plotter", lambda ctx: ctx[field])
+    result, _meta = get_res_by_fmt(plot, "png", params)
+    assert result[0] == expected
+
+
+def test_unknown_second_station_rejected(monkeypatch):
+    """Numbered station widgets validate against their own network table."""
+
+    def network_table(network, **_kwargs):
+        stations = (
+            {"DSM": {"name": "DSM"}, "_ONLY_FIRST": {"name": "First"}}
+            if network == "IA_ASOS"
+            else {"OTHER": {"name": "Other"}}
+        )
+        return SimpleNamespace(sts=stations)
+
+    monkeypatch.setattr("pyiem.autoplot.NetworkTable", network_table)
+    mod = import_script(250)
+    monkeypatch.setattr(mod, "plotter", lambda _ctx: "plotted")
+    with pytest.raises(UnknownStationException):
+        get_res_by_fmt(
+            250,
+            "png",
+            {
+                "zstation1": "DSM",
+                "zstation2": "_ONLY_FIRST",
+                "network2": "OTHER",
+            },
+        )
+
+
+def test_unknown_station_returns_client_error(monkeypatch):
+    """Unknown station requests produce a client error rather than a 500."""
+    monkeypatch.setattr(
+        "pyiem.autoplot.NetworkTable",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            sts={"DSM": {"name": "DSM"}}
+        ),
+    )
+    status, content = workflow(
+        SimpleNamespace(),
+        {"REQUEST_URI": "/plotting/auto/plot/71"},
+        Schema(p=71, fmt="txt", q="zstation:_UNKNOWN::_cb:1"),
+    )
+    assert status == "400 Bad Request"
+    assert content == "Unknown station provided."
