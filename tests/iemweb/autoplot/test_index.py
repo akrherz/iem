@@ -1,5 +1,6 @@
 """Run a bunch of URLs through the autoplot system."""
 
+from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
@@ -21,6 +22,7 @@ from iemweb.autoplot.index import (
     numeric_handler,
     set_cookie,
 )
+from markupsafe import Markup
 from pyiem.exceptions import BadWebRequest
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
@@ -131,10 +133,74 @@ def test_plot_image_url_is_html_escaped():
         "headextra": "",
     }
     add_content_to_res("js", 1, res)
-    assert (
-        'src="/plotting/auto/plot/1/label:A&amp;B&quot;quote.js"'
-        in res["extrascripts"]
+    soup = BeautifulSoup(res["extrascripts"], "html.parser")
+    script = soup.select_one('script[src$=".js"]:last-child')
+    assert script is not None
+    assert script["src"] == '/plotting/auto/plot/1/label:A&B"quote.js'
+    assert "&amp;" in res["extrascripts"]
+    assert "&#34;" in res["extrascripts"]
+
+
+def test_template_escapes_plain_strings():
+    """Untrusted strings are escaped unless explicitly marked as HTML."""
+    from iemweb.autoplot import index
+
+    html = index._templates["form"](1, "<script>alert(1)</script>", "")
+    soup = BeautifulSoup(html, "html.parser")
+    assert soup.select_one("#myForm script") is None
+    assert "<script>alert(1)</script>" in soup.get_text()
+
+
+def test_maptable_url_does_not_create_attributes():
+    """Plot URL data remains within the GeoJSON source attribute."""
+    url = '/plot/a" onmouseover="alert(1)&b'
+    res = {"imguri": url, "image": "", "headextra": "", "extrascripts": ""}
+    add_content_to_res("maptable", 1, res)
+    soup = BeautifulSoup(res["image"], "html.parser")
+    maptable = soup.select_one(".iem-maptable")
+    assert maptable is not None
+    assert maptable["data-geojson-src"] == f"{url}.geojson"
+    assert not maptable.has_attr("onmouseover")
+
+
+def test_text_report_renders_as_text(monkeypatch):
+    """Report text cannot introduce HTML markup into the response."""
+
+    class Response:
+        text = '<script>alert("x")</script> & data'
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(
+        "iemweb.autoplot.index.requests.get",
+        lambda *_args, **_kwargs: Response(),
     )
+    res = {"imguri": "/plot/1/", "image": ""}
+    add_content_to_res("text", 1, res)
+    soup = BeautifulSoup(res["image"], "html.parser")
+    assert soup.select_one("script") is None
+    report = soup.select_one("pre")
+    assert report is not None
+    assert report.get_text() == f"\n{Response.text}"
+
+
+def test_feature_titles_are_escaped(monkeypatch):
+    """Feature titles remain text inside the rendered HTML fragment."""
+    from iemweb.autoplot import index
+
+    frame = index.pd.DataFrame(
+        {"title": ["<script>alert(1)</script> & text"]},
+        index=index.pd.to_datetime(["2024-01-01"]),
+    )
+    monkeypatch.setattr(
+        index, "get_sqlalchemy_conn", lambda *_args: nullcontext(None)
+    )
+    monkeypatch.setattr(index.pd, "read_sql", lambda *_args, **_kwargs: frame)
+    html = index.features_for_id({"frontend": None}, 1)
+    soup = BeautifulSoup(html, "html.parser")
+    assert soup.select_one("script") is None
+    assert "<script>alert(1)</script> & text" in soup.get_text()
 
 
 @pytest.mark.parametrize("fmt", ["png", "svg", "pdf"])
@@ -159,7 +225,7 @@ def test_chart_template_escapes_url(monkeypatch, fmt):
         assert progress is not None
         assert progress["data-timingsecs"] == "5"
     assert "&amp;" in res["image"]
-    assert "&quot;" in res["image"]
+    assert "&#34;" in res["image"]
 
 
 @pytest.mark.parametrize(
@@ -186,7 +252,7 @@ def test_download_template_options(flags, extensions):
     }
     if extensions:
         assert "&amp;" in res["dataextra"]
-        assert "&quot;" in res["dataextra"]
+        assert "&#34;" in res["dataextra"]
         if not flags.get("report"):
             assert "</div>" not in res["dataextra"]
     else:
@@ -202,23 +268,24 @@ def test_page_template_includes_existing_fragments(monkeypatch):
     """Page composition keeps form, image, feature, and asset fragments."""
     res = {
         "title": "Chart <example>",
-        "formhtml": '<form id="example"></form>',
-        "description": "<p>Description</p>",
-        "image": '<img id="theimage">',
-        "dataextra": "<p>Downloads</p>",
-        "issues": "<p>Issues</p>",
-        "extrascripts": '<script src="/extra.js"></script>',
-        "headextra": '<link href="/extra.css">',
+        "formhtml": Markup('<form id="example"></form>'),
+        "description": Markup("<p>Description</p>"),
+        "image": Markup('<img id="theimage">'),
+        "dataextra": Markup("<p>Downloads</p>"),
+        "issues": Markup("<p>Issues</p>"),
+        "extrascripts": Markup('<script src="/extra.js"></script>'),
+        "headextra": Markup('<link href="/extra.css">'),
     }
     monkeypatch.setattr(
         "iemweb.autoplot.index.generate_form", lambda *_args: res
     )
     monkeypatch.setattr(
         "iemweb.autoplot.index.features_for_id",
-        lambda *_args: "<p>Features</p>",
+        lambda *_args: Markup("<p>Features</p>"),
     )
     monkeypatch.setattr(
-        "iemweb.autoplot.index.generate_overview", lambda _: "<p>Overview</p>"
+        "iemweb.autoplot.index.generate_overview",
+        lambda _: Markup("<p>Overview</p>"),
     )
     page = generate(1, _request(), [])
     soup = BeautifulSoup(page["content"], "html.parser")
@@ -256,7 +323,7 @@ def test_overview_has_no_empty_options_column(monkeypatch):
     """Without a selected plot the overview keeps the full page width."""
     monkeypatch.setattr(
         "iemweb.autoplot.index.generate_overview",
-        lambda _: '<div id="overview">Overview</div>',
+        lambda _: Markup('<div id="overview">Overview</div>'),
     )
     page = generate(0, _request(), [])
     soup = BeautifulSoup(page["content"], "html.parser")
@@ -288,6 +355,18 @@ def test_waiting_page_keeps_options_column(wsgi_client):
     assert soup.select_one(".autoplot-options.col-xl-4 #myForm") is not None
     assert soup.select_one(".autoplot-output.col-xl-8") is not None
     assert soup.select_one("#theimage") is None
+
+
+def test_plot_page_preserves_escaped_parameter_in_form_and_image(wsgi_client):
+    """Escaped form values and plot URLs survive both rendering layers."""
+    res = wsgi_client(application).get("?q=98&thres=A%26B%22quote")
+    soup = BeautifulSoup(res.data, "html.parser")
+    field = soup.select_one('input[name="thres"]')
+    image = soup.select_one("#theimage")
+    assert field is not None
+    assert field["value"] == 'A&B"quote'
+    assert image is not None
+    assert 'thres:A&B"quote' in image["src"]
 
 
 @pytest.mark.parametrize("query", ["", "?q=175&_wait=yes"])

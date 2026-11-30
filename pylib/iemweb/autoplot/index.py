@@ -17,7 +17,13 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 import requests
-from jinja2 import Environment, FileSystemLoader, StrictUndefined
+from jinja2 import (
+    Environment,
+    FileSystemLoader,
+    StrictUndefined,
+    select_autoescape,
+)
+from markupsafe import Markup, escape
 from pydantic import Field, ValidationError
 from pyiem.database import get_dbconnc, get_sqlalchemy_conn, sql_helper
 from pyiem.exceptions import BadWebRequest
@@ -48,11 +54,10 @@ DATETIME_RE = re.compile(r"^(\d{4})/(\d{1,2})/(\d{1,2}) (\d{1,2})(\d{2})$")
 HIGHCHARTS = "12.1.2"
 OPENLAYERS = "7.5.1"
 
-# Fragments contain pre-escaped values and trusted markup.
 _templates = (
     Environment(
         loader=FileSystemLoader(pathlib.Path(__file__).parent / "templates"),
-        autoescape=False,
+        autoescape=select_autoescape(["html", "htm", "xml", "j2"]),
         undefined=StrictUndefined,
     )
     .get_template("index.j2")
@@ -643,7 +648,7 @@ def process_arguments(
 
 def add_content_to_res(fmt: str, apid: int, res: dict):
     """Add content to the response based on the format specified by `fmt`."""
-    imguri = html_escape(res["imguri"])
+    imguri = res["imguri"]
     if fmt == "text":
         iburl = get_properties().get(
             "internal.baseurl", "http://mesonet.agron.iastate.edu"
@@ -662,9 +667,9 @@ def add_content_to_res(fmt: str, apid: int, res: dict):
                 exp,
             )
             content = "Exception encountered generating text"
-        res["image"] = f"<pre>\n{content}</pre>"
+        res["image"] = Markup("<pre>\n{}</pre>").format(content)
     elif fmt == "js":
-        res["image"] = (
+        res["image"] = Markup(
             '<div id="ap_container" style="width:100%;height:400px;">'
             "</div>"
             '<div id="ap_container_controls"></div>'
@@ -673,10 +678,10 @@ def add_content_to_res(fmt: str, apid: int, res: dict):
             HIGHCHARTS, imguri
         )
     elif fmt == "maptable":
-        res["image"] = (
+        res["image"] = Markup(
             '<div class="iem-maptable row" '
-            f'data-geojson-src="{imguri}.geojson"></div>'
-        )
+            'data-geojson-src="{}.geojson"></div>'
+        ).format(imguri)
         res["headextra"] += _templates["maptable_head"]()
         res["extrascripts"] += _templates["maptable_scripts"]()
     elif fmt in ["png", "svg"]:
@@ -690,7 +695,7 @@ def add_boilerplate_to_res(
     fmt: str, meta: dict, res: dict, apid: int, formhtml: str
 ) -> None:
     """Add form items that are boilerplate."""
-    imguri = html_escape(res["imguri"])
+    imguri = res["imguri"]
     opts = {
         "png": "Chart Image (.PNG)",
         "svg": "Scalable Vector Graphic (.SVG)",
@@ -711,7 +716,10 @@ def add_boilerplate_to_res(
         f'<div class="col-sm-8">{sel}</div></div>'
     )
 
-    res["formhtml"] = _templates["form"](apid, formhtml, res["nassmsg"])
+    # Widget HTML is assembled by process_arguments and make_select.
+    res["formhtml"] = _templates["form"](
+        apid, Markup(formhtml), res["nassmsg"]
+    )
     report, data, maptable, raster = (
         meta.get("report"),
         meta.get("data"),
@@ -766,14 +774,15 @@ def generate_form(
     res["title"] = f"{apid}. {meta['title']}"
     res["frontend"] = meta.get("frontend")
     if meta.get("description"):
-        res["description"] = meta["description"]
+        # Descriptions are authored HTML from the autoplot modules.
+        res["description"] = Markup(meta["description"])
     if meta.get("nass") is not None:
-        res["nassmsg"] = """
+        res["nassmsg"] = Markup("""
 <p><div class="alert alert-warning">This data presentation utilizes the
         <a href="http://quickstats.nass.usda.gov/">USDA NASS Quickstats</a>.
         This presentation is not endorsed nor certified by USDA.
 </div></p>
-        """
+        """)
     formhtml = process_arguments(params, request, meta, headers, res)
     if request.args.get("_cb", "") == "1":
         res["pltvars"].append("_cb:1")
@@ -823,10 +832,10 @@ plot type.</p>
         s += (
             f'<li><strong><a href="/onsite/features/cat.php?'
             f'day={dt:%Y-%m-%d}">'
-            f"{dt:%d %b %Y}</a></strong>: {row['title']}</li>\n"
+            f"{dt:%d %b %Y}</a></strong>: {escape(row['title'])}</li>\n"
         )
     s += "</ul>"
-    return s
+    return Markup(s)
 
 
 def generate_autoplot_list(apid):
@@ -838,17 +847,17 @@ def generate_autoplot_list(apid):
         "\n"
     )
     for entry in autoplot_data["plots"]:
-        s += f'<optgroup label="{entry["label"]}">\n'
+        s += f'<optgroup label="{escape(entry["label"])}">\n'
         for opt in entry["options"]:
             selected = ' selected="selected"' if opt["id"] == apid else ""
             s += (
-                f'<option value="{opt["id"]}"{selected}>{opt["label"]} '
-                f"(#{opt['id']})</option>\n"
+                f'<option value="{escape(opt["id"])}"{selected}>'
+                f"{escape(opt['label'])} (#{escape(opt['id'])})</option>\n"
             )
         s += "</optgroup>\n"
 
     s += "</select>\n"
-    return s
+    return Markup(s)
 
 
 def generate_trending():
@@ -874,16 +883,18 @@ def generate_trending():
                     if opt["id"] == entry["appid"]:
                         label = opt["label"]
                         break
+            appid = escape(entry["appid"])
             res += (
-                f'<tr><td><a href="/plotting/auto/?q={entry["appid"]}">'
-                f"#{entry['appid']}. {label}</a></td><td>{entry['count']:,}"
+                f'<tr><td><a href="/plotting/auto/?q={appid}">'
+                f"#{appid}. {escape(label)}</a></td>"
+                f"<td>{entry['count']:,}"
                 "</td></tr>\n"
             )
     except Exception as exp:
         LOG.exception(exp)
         res += '<tr><th colspan="2">Failed to Load</th></tr>'
     res += "</table>"
-    return res
+    return Markup(res)
 
 
 def generate_overview(apid):
@@ -894,8 +905,9 @@ def generate_overview(apid):
     if not os.path.isfile(fn):
         LOG.warning(f"{fn} is missing")
         return ""
+    # The overview is a pre-rendered HTML file maintained by the application.
     content = pathlib.Path(fn).read_text(encoding="utf8")
-    return f"""
+    return Markup(f"""
 <div class="row">
     <div class="col-md-6">
 <h1>Visual Overview of All Autoplots</h1>
@@ -911,7 +923,7 @@ box above.</p>
 
 
     {content}
-    """
+    """)
 
 
 def generate(apid: int, request: Request, headers):
