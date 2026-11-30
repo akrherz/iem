@@ -187,6 +187,8 @@ def test_download_template_options(flags, extensions):
     if extensions:
         assert "&amp;" in res["dataextra"]
         assert "&quot;" in res["dataextra"]
+        if not flags.get("report"):
+            assert "</div>" not in res["dataextra"]
     else:
         assert res["dataextra"] == ""
     form = BeautifulSoup(res["formhtml"], "html.parser")
@@ -199,7 +201,7 @@ def test_download_template_options(flags, extensions):
 def test_page_template_includes_existing_fragments(monkeypatch):
     """Page composition keeps form, image, feature, and asset fragments."""
     res = {
-        "title": "Chart",
+        "title": "Chart <example>",
         "formhtml": '<form id="example"></form>',
         "description": "<p>Description</p>",
         "image": '<img id="theimage">',
@@ -223,9 +225,105 @@ def test_page_template_includes_existing_fragments(monkeypatch):
     assert soup.select_one("#chart-select") is not None
     assert soup.select_one("#example") is not None
     assert soup.select_one("#theimage") is not None
+    title = soup.select_one("h1")
+    assert title is not None
+    assert "Chart <example>" in title.get_text()
+    assert title.select_one("example") is None
+    assert "This application dynamically generates" not in soup.get_text()
+    assert len(soup.select('a[href="/explorer/"]')) == 1
+    chart_selector = soup.select_one("details.chart-selector")
+    assert chart_selector is not None
+    assert not chart_selector.has_attr("open")
+    assert chart_selector.select_one("#chart-select") is not None
+    description = soup.select_one("details.plot-description")
+    assert description is not None
+    assert not description.has_attr("open")
+    paragraph = description.select_one("p")
+    assert paragraph is not None
+    assert paragraph.get_text() == "Description"
+    columns = soup.select(".autoplot-options, .autoplot-output")
+    assert len(columns) == 2
+    assert "col-xl-4" in columns[0]["class"]
+    assert columns[0].select_one("#example") is not None
+    assert "col-xl-8" in columns[1]["class"]
+    assert columns[1].select_one("#theimage") is not None
     assert all(text in soup.get_text() for text in ("Features", "Overview"))
     assert 'src="/extra.js"' in page["jsextra"]
     assert 'href="/extra.css"' in page["headextra"]
+
+
+def test_overview_has_no_empty_options_column(monkeypatch):
+    """Without a selected plot the overview keeps the full page width."""
+    monkeypatch.setattr(
+        "iemweb.autoplot.index.generate_overview",
+        lambda _: '<div id="overview">Overview</div>',
+    )
+    page = generate(0, _request(), [])
+    soup = BeautifulSoup(page["content"], "html.parser")
+    assert soup.select_one(".autoplot-options") is None
+    output = soup.select_one(".autoplot-output")
+    assert output is not None
+    assert "col-xl-8" not in output["class"]
+    assert soup.select_one("#overview") is not None
+    assert soup.select_one("details.chart-selector") is None
+    assert soup.select_one("#chart-select") is not None
+    assert "This application dynamically generates" in soup.get_text()
+
+
+def test_long_description_is_preserved_in_disclosure(wsgi_client):
+    """Long plot guidance remains available without occupying the page."""
+    res = wsgi_client(application).get("?q=90&_wait=yes")
+    soup = BeautifulSoup(res.data, "html.parser")
+    description = soup.select_one("details.plot-description")
+    assert description is not None
+    assert not description.has_attr("open")
+    assert description.select_one("table") is not None
+    assert "This app can be very slow" in description.get_text()
+
+
+def test_waiting_page_keeps_options_column(wsgi_client):
+    """Network changes retain the options layout without generating a plot."""
+    res = wsgi_client(application).get("?q=175&_wait=yes")
+    soup = BeautifulSoup(res.data, "html.parser")
+    assert soup.select_one(".autoplot-options.col-xl-4 #myForm") is not None
+    assert soup.select_one(".autoplot-output.col-xl-8") is not None
+    assert soup.select_one("#theimage") is None
+
+
+@pytest.mark.parametrize("query", ["", "?q=175&_wait=yes"])
+def test_chart_page_stays_inside_main_container(wsgi_client, query):
+    """The selector and plot content remain inside the page container."""
+    res = wsgi_client(application).get(query)
+    soup = BeautifulSoup(res.data, "html.parser")
+    container = soup.select_one("main > .container-fluid")
+    assert container is not None
+    assert container.select_one('form[name="t"] #chart-select') is not None
+    assert container.select_one(".autoplot-output") is not None
+    if query:
+        assert (
+            container.select_one(".chart-selector #chart-select") is not None
+        )
+        assert container.select_one(".autoplot-options #myForm") is not None
+        assert (
+            container.select_one(
+                '.autoplot-output a[href="/info/contacts.php"]'
+            )
+            is not None
+        )
+        assert any(
+            "IEM Daily Features using this plot" in heading.get_text()
+            for heading in container.select("h3")
+        )
+        selector_html = (
+            res.get_data(as_text=True)
+            .split(
+                '<details class="card mb-3 autoplot-disclosure '
+                'chart-selector">',
+                1,
+            )[1]
+            .split("</details>", 1)[0]
+        )
+        assert "</form>" in selector_html
 
 
 @pytest.mark.parametrize(

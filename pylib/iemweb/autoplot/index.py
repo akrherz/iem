@@ -766,10 +766,7 @@ def generate_form(
     res["title"] = f"{apid}. {meta['title']}"
     res["frontend"] = meta.get("frontend")
     if meta.get("description"):
-        res["description"] = (
-            '<div class="alert alert-info"><h4>Plot Description:</h4>'
-            f"{meta['description']}</div>"
-        )
+        res["description"] = meta["description"]
     if meta.get("nass") is not None:
         res["nassmsg"] = """
 <p><div class="alert alert-warning">This data presentation utilizes the

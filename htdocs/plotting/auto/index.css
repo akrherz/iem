@@ -1,20 +1,20 @@
-.apopts .apdiv:nth-of-type(odd) {
-    background-color: #f8f9fa;
-    border-radius: 0.375rem;
-    padding: 0.75rem;
-    margin: 0.25rem 0;
+.apopts .apdiv {
+    --bs-gutter-x: 0;
+    row-gap: 0.25rem;
+    margin: 0;
+    padding: 0.75rem 0;
 }
 
-.apopts .apdiv:nth-of-type(even) {
-    background-color: #ffffff;
-    border-radius: 0.375rem;
-    padding: 0.75rem;
-    margin: 0.25rem 0;
-    border: 1px solid #e9ecef;
+.apopts .apdiv:first-child {
+    padding-top: 0;
 }
 
-.apdiv {
-    margin-bottom: 0.5rem;
+.apopts .apdiv:not(:last-child) {
+    border-bottom: 1px solid #e9ecef;
+}
+
+.apopts .apdiv:last-child {
+    padding-bottom: 0;
 }
 
 .apdiv label {
@@ -28,6 +28,43 @@
         padding-right: 0;
         margin-bottom: 0.5rem;
     }
+}
+
+@media (min-width: 1200px) {
+    .autoplot-options .apdiv > .col-sm-4,
+    .autoplot-options .apdiv > .col-sm-8 {
+        width: 100%;
+    }
+
+    .autoplot-options .apdiv label {
+        text-align: left;
+        padding-right: 0;
+        margin-bottom: 0.5rem;
+    }
+}
+
+.autoplot-options .apdiv input,
+.autoplot-options .apdiv select,
+.autoplot-options .apdiv .ts-wrapper {
+    max-width: 100%;
+}
+
+.autoplot-output,
+.autoplot-output .iem-maptable > div {
+    min-width: 0;
+}
+
+.autoplot-output object,
+.autoplot-output embed {
+    max-width: 100%;
+}
+
+.autoplot-output pre {
+    overflow-x: auto;
+}
+
+.autoplot-disclosure > summary {
+    cursor: pointer;
 }
 
 .optcontrol {

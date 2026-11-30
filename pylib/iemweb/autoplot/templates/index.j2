@@ -148,7 +148,7 @@ height="700px">
                 GeoTIFF
             </a>
 {% endif %}
-{% if report or data or maptable or raster %}
+{% if report %}
         </div>
     </div>
 </div>
@@ -167,6 +167,30 @@ height="700px">
 {% macro page(chart_select, res, features, overview) %}
 <div class="row">
     <div class="col-12">
+        {% if res.formhtml %}
+        <div class="card mb-3">
+            <div class="card-body py-2 d-flex align-items-center gap-2 flex-wrap">
+                <h1 class="h5 mb-0">
+                    <span class="text-muted">Automated Data Plotter:</span>
+                    {{ res.title | e }}
+                </h1>
+                <div class="d-flex gap-2 flex-wrap ms-xl-auto">
+                    <a href="/plotting/auto/"
+                       class="btn btn-outline-secondary btn-sm"
+                       aria-label="Reset app">
+                        <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>
+                        Reset App
+                    </a>
+                    <a href="/explorer/"
+                       class="btn btn-outline-primary btn-sm"
+                       aria-label="Open IEM Explorer (Simplified)">
+                        <i class="bi bi-map me-1" aria-hidden="true"></i>
+                        IEM Explorer (Simplified)
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% else %}
         <div class="card mb-4">
             <div class="card-header bg-primary text-white">
                 <h3 class="card-title mb-0">
@@ -196,11 +220,19 @@ height="700px">
                 </div>
             </div>
         </div>
+        {% endif %}
     </div>
 </div>
 
 <div class="row">
     <div class="col-12">
+        {% if res.formhtml %}
+        <details class="card mb-3 autoplot-disclosure chart-selector">
+            <summary class="card-header fw-semibold">
+                <span class="badge bg-primary me-2">1</span>
+                Change chart
+            </summary>
+        {% else %}
         <div class="card mb-4">
             <div class="card-header">
                 <h4 class="card-title mb-0">
@@ -208,6 +240,7 @@ height="700px">
                     Select a Chart Type
                 </h4>
             </div>
+        {% endif %}
             <div class="card-body">
                 <form method="GET" name="t">
                     <div class="row g-3 align-items-end">
@@ -229,16 +262,28 @@ height="700px">
                     </div>
                 </form>
             </div>
+        {% if res.formhtml %}
+        </details>
+        {% else %}
         </div>
+        {% endif %}
     </div>
 </div>
 
-{{ res.formhtml }}
-
-{{ res.description }}
-
 <div class="row">
-    <div class="col-12">
+    {% if res.formhtml %}
+    <div class="col-12 col-xl-4 autoplot-options">
+        {{ res.formhtml }}
+    </div>
+    {% endif %}
+    <div class="col-12{% if res.formhtml %} col-xl-8{% endif %} autoplot-output">
+        {% if res.description %}
+        <details class="alert alert-info py-2 autoplot-disclosure plot-description">
+            <summary class="fw-semibold">Plot description &amp; important notes</summary>
+            <div class="pt-2">{{ res.description }}</div>
+        </details>
+        {% endif %}
+
         {{ res.image }}
 
         {{ res.dataextra }}
@@ -281,6 +326,6 @@ height="700px">
 <link type="text/css"
  href="/vendor/openlayers/{{ openlayers }}/ol-layerswitcher.css"
  rel="stylesheet" />
-<link type="text/css" href="/plotting/auto/index.css" rel="stylesheet" />
+<link type="text/css" href="/plotting/auto/index.css?v=6" rel="stylesheet" />
  {{ headextra }}
 {% endmacro %}
