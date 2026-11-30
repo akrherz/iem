@@ -13,7 +13,7 @@ jobs:
       run:
         # Ensures environment gets sourced right
         shell: bash -l -e {0}
-    name: Python (${{ matrix.PYTHON_VERSION }}) Data (${{ matrix.WITH_TEST_DATA }}) Memcache (${{ matrix.MEMCACHE_ON }})
+    name: Python (${{ matrix.PYTHON_VERSION }}) Data (${{ matrix.WITH_TEST_DATA }}) Memcache (${{ matrix.MEMCACHE_ON }}) IEMWS (${{ matrix.WITH_IEMWS }})
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -151,6 +151,7 @@ jobs:
         sudo systemctl status apache2.service -l
 
     - name: Run IEM Production checks
+      if: ${{ matrix.WITH_IEMWS == 'YES' }}
       run: |
         git clone --depth 1 https://github.com/akrherz/iem-production-checks.git .ipc
         SERVICE=http://mesonet.agron.iastate.edu pytest -n 4 -o parametrize_long_str_id_strategy=legacy .ipc/tests/test_*.py
