@@ -106,7 +106,7 @@ def plotter(ctx: Params):
     ax.bar(
         total.index.values - 0.2,
         nochange / total * 100.0,
-        bottom=(decrease / total * 100.0).values,
+        bottom=(decrease / total * 100.0).to_numpy(),
         fc="g",
         label="No Change",
         width=0.4,
@@ -115,7 +115,7 @@ def plotter(ctx: Params):
     ax.bar(
         total2.index.values + 0.2,
         nochange2 / total2 * 100.0,
-        bottom=(decrease2 / total2 * 100.0).values,
+        bottom=(decrease2 / total2 * 100.0).to_numpy(),
         fc="lightgreen",
         width=0.4,
         label=f"{year} No Change",
@@ -124,7 +124,7 @@ def plotter(ctx: Params):
     ax.bar(
         total.index.values - 0.2,
         increase / total * 100.0,
-        bottom=((decrease + nochange) / total).values * 100.0,
+        bottom=((decrease + nochange) / total).to_numpy() * 100.0,
         fc="r",
         width=0.4,
         label="Increase",
@@ -133,7 +133,7 @@ def plotter(ctx: Params):
     ax.bar(
         total2.index.values + 0.2,
         increase2 / total2 * 100.0,
-        bottom=((decrease2 + nochange2) / total2).values * 100.0,
+        bottom=((decrease2 + nochange2) / total2).to_numpy() * 100.0,
         fc="pink",
         width=0.4,
         label=f"{year} Increase",
@@ -146,7 +146,7 @@ def plotter(ctx: Params):
         nochange = _df[f"{varname}_unch"]
         decrease = _df[f"{varname}_lower"]
         total = decrease + nochange + increase
-        for i, _ in _df.iterrows():
+        for i in _df.index:
             txt = ax.text(
                 i + offset,
                 decrease[i] / total[i] * 100.0 - 5,

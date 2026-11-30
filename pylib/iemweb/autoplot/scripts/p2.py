@@ -147,7 +147,7 @@ def plotter(ctx: Params):
     xvar = ctx.xvar if ctx.xagg == "value" else f"{ctx.xvar}_{ctx.xagg}"
     yvar = ctx.yvar if ctx.yagg == "value" else f"{ctx.yvar}_{ctx.yagg}"
 
-    h_slope, intercept, r_value, _, _ = stats.linregress(
+    h_slope, intercept, r_value, _, _ = stats.linregress(  # type: ignore
         df[xvar].to_numpy(), df[yvar].to_numpy()
     )
 
@@ -159,7 +159,7 @@ def plotter(ctx: Params):
         f" Y: {PDICT[ctx.yvar]} ({PDICT2[ctx.yagg]})"
     )
     (fig, ax) = figure_axes(title=title, subtitle=subtitle, apctx=ctx)
-    ax.set_position([0.1, 0.12, 0.8, 0.78])
+    ax.set_position((0.1, 0.12, 0.8, 0.78))
 
     ax.scatter(df[xvar], df[yvar], label=None)
     ax.plot(
