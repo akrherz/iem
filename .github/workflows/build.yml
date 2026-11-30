@@ -13,7 +13,7 @@ jobs:
       run:
         # Ensures environment gets sourced right
         shell: bash -l -e {0}
-    name: Python (${{ matrix.PYTHON_VERSION }}) Data (${{ matrix.WITH_TEST_DATA }}) Memcache (${{ matrix.MEMCACHE_ON }})
+    name: Python (${{ matrix.PYTHON_VERSION }}) Data (${{ matrix.WITH_TEST_DATA }}) Memcache (${{ matrix.MEMCACHE_ON }}) IEMWS (${{ matrix.WITH_IEMWS }})
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -23,21 +23,25 @@ jobs:
             MEMCACHE_ON: "YES"
             WITH_TEST_DATA: "test_data"
             UPLOAD_CODECOV: "YES"
+            WITH_IEMWS: "YES"
           # This ensures memcache being off does not fail us
           - PYTHON_VERSION: "3.14"
             MEMCACHE_ON: "NO"
             WITH_TEST_DATA: "test_data"
             UPLOAD_CODECOV: "NO"
+            WITH_IEMWS: "YES"
           # This smoke tests things without a database with data
           - PYTHON_VERSION: "3.14"
             MEMCACHE_ON: "YES"
             WITH_TEST_DATA: "no_test_data"
             UPLOAD_CODECOV: "NO"
+            WITH_IEMWS: "NO"
     env:
       PYTHON_VERSION: ${{ matrix.PYTHON_VERSION }}
       WITH_TEST_DATA: ${{ matrix.WITH_TEST_DATA }}
       MEMCACHE_ON: ${{ matrix.MEMCACHE_ON }}
       UPLOAD_CODECOV: ${{ matrix.UPLOAD_CODECOV }}
+      WITH_IEMWS: ${{ matrix.WITH_IEMWS }}
     steps:
     - uses: actions/checkout@v7
 
@@ -66,7 +70,8 @@ jobs:
         done
 
     # Required for all matrix jobs
-    - name: Run IEM Web Services Container
+    - name: Run IEM Web Services Container label:${{ env.WITH_IEMWS }}
+      if: ${{ matrix.WITH_IEMWS == 'YES' }}
       run: |
         docker run -d --name iem_web_services --network iem_network -p 8080:8000 -e IEMWS_DBHOST=iem_database -e IEMWS_DBUSER=mesonet ghcr.io/akrherz/iem-web-services:latest
         n=0
@@ -146,6 +151,7 @@ jobs:
         sudo systemctl status apache2.service -l
 
     - name: Run IEM Production checks
+      if: ${{ matrix.WITH_IEMWS == 'YES' }}
       run: |
         git clone --depth 1 https://github.com/akrherz/iem-production-checks.git .ipc
         SERVICE=http://mesonet.agron.iastate.edu pytest -n 4 -o parametrize_long_str_id_strategy=legacy .ipc/tests/test_*.py

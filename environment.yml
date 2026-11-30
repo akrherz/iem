@@ -33,6 +33,8 @@ dependencies:
   - geopandas
   # mrms script
   - imageio
+  # autoplot frontend templates
+  - jinja2
   # Unknown problem with netCDF4 not loading
   - libnetcdf=4.9
   - mastodon.py
