@@ -20,9 +20,10 @@ import click
 import numpy as np
 import pandas as pd
 from metpy.units import units
-from pyiem.database import get_dbconn, get_sqlalchemy_conn
+from pyiem.database import get_dbconn, get_sqlalchemy_conn, sql_helper
 from pyiem.meteorology import gdd
 from pyiem.util import convert_value, logger
+from sqlalchemy.engine import Connection
 
 LOG = logger()
 XREF = {
@@ -163,9 +164,9 @@ def load_baseline(location: str):
     rcols = ["radn", "maxt", "mint", "rain"]
     for dt, row in df[df["year"] == today.year].iterrows():
         for year in range(1980, today.year):
-            if dt.month == 2 and dt.day == 29 and year % 4 != 0:
+            if dt.month == 2 and dt.day == 29 and year % 4 != 0:  # type: ignore
                 continue
-            df.loc[dt.replace(year=year), rcols] = (
+            df.loc[dt.replace(year=year), rcols] = (  # type: ignore
                 row["radn"],
                 row["maxt"],
                 row["mint"],
@@ -270,14 +271,12 @@ def replace_cfs(df: pd.DataFrame, location: str):
         now += timedelta(days=1)
 
 
-def replace_obs_iem(df, location):
+def replace_obs_iem(df, location, conn: Connection):
     """Replace dataframe data with obs for this location
 
     Tricky part, if the baseline already provides data for this year, we should
     use it!
     """
-    pgconn = get_dbconn("iem", rw=False)
-    cursor = pgconn.cursor()
     station = XREF[location]["station"]
     today = date.today()
     jan1 = today.replace(month=1, day=1)
@@ -288,18 +287,21 @@ def replace_obs_iem(df, location):
         )
     ]
 
-    cursor.execute(
-        f"""
+    res = conn.execute(
+        sql_helper(
+            """
         select day, max_tmpf, min_tmpf, srad_mj, pday
-        from summary_{jan1.year} s JOIN stations t on (s.iemid = t.iemid)
-        WHERE t.id = %s and max_tmpf is not null
+        from {table} s JOIN stations t on (s.iemid = t.iemid)
+        WHERE t.id = :station and max_tmpf is not null
         and day < 'TODAY' ORDER by day ASC
         """,
-        (station,),
+            table=f"summary_{jan1.year}",
+        ),
+        {"station": station},
     )
     rcols = ["maxt", "mint", "radn", "gdd", "rain"]
     replaced = []
-    for row in cursor:
+    for row in res:
         valid = row[0]
         # Does our df currently have data for this date?  If so, we shall do
         # no more
@@ -441,7 +443,8 @@ def do(location):
     # 3. Do data replacement
     # TODO: what to do with RAIN!
     if location == "cobs":
-        replace_obs_iem(df, location)
+        with get_sqlalchemy_conn("iem") as conn:
+            replace_obs_iem(df, location, conn)
     else:
         replace_obs(df, location)
     # 4. Add forecast data

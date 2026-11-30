@@ -4,10 +4,14 @@ Drive a windrose for a given network and site
 
 import os
 from calendar import month_abbr
+from typing import TYPE_CHECKING
 
 import click
 from pyiem.network import Table as NetworkTable
 from pyiem.windrose_utils import windrose
+
+if TYPE_CHECKING:
+    from matplotlib.figure import Figure
 
 CACHE_DIR = "/mesonet/share/windrose"
 
@@ -33,7 +37,7 @@ def main(network, station):
     if not os.path.isdir(mydir):
         os.makedirs(mydir)
     fn = f"{mydir}/{station}_yearly.png"
-    res = windrose(
+    res: Figure = windrose(  # type: ignore
         station,
         database=database,
         sname=nt.sts[station]["name"],
@@ -42,7 +46,7 @@ def main(network, station):
     res.savefig(fn)
     for month in range(1, 13):
         fn = f"{mydir}/{station}_{month_abbr[month].lower()}.png"
-        res = windrose(
+        res: Figure = windrose(  # type: ignore
             station,
             months=[
                 month,

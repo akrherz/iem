@@ -4,7 +4,7 @@ from datetime import timedelta
 
 import pandas as pd
 import requests
-from ingest_roads_rest import LOG, URI
+from ingest_roads_rest import LOG, URI  # type: ignore
 from pyiem.database import get_dbconn, get_sqlalchemy_conn, sql_helper
 from pyiem.util import utc
 from shapely.geometry import LineString, MultiLineString
@@ -47,16 +47,13 @@ def main():
             num = 0
         sys_id = props["ROUTE_RANK"]
         longname = props["LONG_NAME"]
-        geom = (
-            f"ST_Transform(ST_SetSrid(ST_GeomFromText('{path.wkt}'), 3857), "
-            "26915)"
-        )
         LOG.info("idot_id %s [%s] is new", idot_id, major)
         cursor.execute(
-            f"""
+            """
             INSERT into roads_base (major, minor, us1, st1, int1, type,
             longname, geom, idot_id, archive_begin, archive_end)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, {geom},
+            VALUES (%s, %s, %s, %s, %s, %s, %s,
+            ST_Transform(ST_SetSrid(ST_GeomFromText(%s), 3857), 26915),
             %s, %s, %s) RETURNING segid
         """,
             (
@@ -67,12 +64,16 @@ def main():
                 int1,
                 sys_id,
                 longname,
+                path.wkt,
                 idot_id,
                 archive_begin,
                 archive_begin + timedelta(days=365),
             ),
         )
-        segid = cursor.fetchone()[0]
+        insrow = cursor.fetchone()
+        if insrow is None:
+            raise ValueError("Failed to insert new road segment")
+        segid = insrow[0]
         cursor.execute(
             """
             UPDATE roads_base
@@ -91,7 +92,10 @@ def main():
         """,
             (segid,),
         )
-        wfo = cursor.fetchone()[0]
+        wforow = cursor.fetchone()
+        if wforow is None:
+            raise ValueError("Failed to determine WFO for road segment")
+        wfo = wforow[0]
         cursor.execute(
             "UPDATE roads_base SET wfo = %s WHERE segid = %s", (wfo, segid)
         )

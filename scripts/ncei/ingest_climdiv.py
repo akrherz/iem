@@ -21,7 +21,7 @@ NCEIBASE = (
 )
 
 
-def process(procdate, region):
+def process(procdate: str, region: str):
     """Process the climdiv data."""
     ncei2state = {}
     for key, val in ncei_state_codes.items():

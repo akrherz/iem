@@ -6,7 +6,7 @@ filled bar for each day plotted when Air Temperature is selected.
 """
 
 from datetime import UTC, date, timedelta
-from typing import Annotated
+from typing import Annotated, Any
 
 import numpy as np
 import pandas as pd
@@ -86,7 +86,7 @@ def get_highcharts(ctx: Params) -> dict:
         )
         now += oneday
 
-    j = {}
+    j: dict[str, Any] = {}
     j["title"] = dict(text=f"{ctx.sname} Time Series")
     j["xAxis"] = dict(type="datetime")
     j["yAxis"] = dict(
@@ -123,16 +123,16 @@ def get_highcharts(ctx: Params) -> dict:
         j["series"].append(
             {
                 "name": "Climo Hi/Lo Range",
-                "data": ranges,
+                "data": ranges,  # type: ignore
                 "type": "arearange",
                 "lineWidth": 0,
                 "color": "#ADD8E6",
-                "fillOpacity": 0.3,
+                "fillOpacity": 0.3,  # type: ignore
                 "zIndex": 0,
             }
         )
     if ctx.var in ["tmpf", "dwpf"]:
-        j["yAxis"]["plotLines"] = [
+        j["yAxis"]["plotLines"] = [  # type: ignore
             {
                 "value": 32,
                 "width": 2,
@@ -212,10 +212,11 @@ def plotter(ctx: Params):
     chighs = []
     clows = []
     oneday = timedelta(days=1)
-    while ctx["climo"] and (now - oneday) <= ctx["edate"]:
-        cdates.append(now)
-        chighs.append(ctx["climo"][now.strftime("%m%d")]["high"])
-        clows.append(ctx["climo"][now.strftime("%m%d")]["low"])
+    while (now - oneday) <= ctx["edate"]:
+        if ctx["climo"]:
+            cdates.append(now)
+            chighs.append(ctx["climo"][now.strftime("%m%d")]["high"])
+            clows.append(ctx["climo"][now.strftime("%m%d")]["low"])
         if now.day == 1 or (now.day % 12 == 0 and ctx.days < 180):
             xticks.append(now)
             fmt = "%-d"
@@ -223,21 +224,13 @@ def plotter(ctx: Params):
                 fmt = "%-d\n%b"
             xticklabels.append(now.strftime(fmt))
 
-        now += oneday
-    while (now - oneday) <= ctx["edate"]:
-        if now.day == 1 or (now.day % 12 == 0 and ctx.days < 180):
-            xticks.append(now)
-            fmt = "%-d"
-            if now.day == 1:
-                fmt = "%-d\n%b"
-            xticklabels.append(now.strftime(fmt))
         now += oneday
 
     if chighs:
         chighs = np.array(chighs)
         clows = np.array(clows)
         ax.bar(
-            cdates,
+            cdates,  # type: ignore
             chighs - clows,
             bottom=clows,
             width=1,
@@ -255,9 +248,9 @@ def plotter(ctx: Params):
     )
     ax.plot(x.values, ctx["df"]["datum"], color="r", label="Hourly Obs")
     ax.set_ylabel(f"{MDICT[ctx.var]} {UNITS[ctx.var]}")
-    ax.set_xticks(xticks)
+    ax.set_xticks(xticks)  # type: ignore
     ax.set_xticklabels(xticklabels)
-    ax.set_xlim(ctx.sdate, ctx["edate"] + oneday)
+    ax.set_xlim(ctx.sdate, ctx["edate"] + oneday)  # type: ignore
     ax.set_ylim(top=ctx["df"].datum.max() + 15.0)
     ax.legend(loc=2, ncol=2)
     ax.axhline(32, linestyle="-.")

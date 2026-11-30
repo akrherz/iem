@@ -39,7 +39,7 @@ def init_year(ts: datetime, ci: bool):
     nc.createDimension("lat", prism_nav.ny)
     nc.createDimension("lon", prism_nav.nx)
     days = 2 if ci else ((ts.replace(year=ts.year + 1)) - ts).days
-    nc.createDimension("time", int(days))
+    nc.createDimension("time", days)
     nc.createDimension("bnds", 2)
 
     # Setup Coordinate Variables
@@ -74,7 +74,7 @@ def init_year(ts: datetime, ci: bool):
     tm.standard_name = "time"
     tm.axis = "T"
     tm.calendar = "gregorian"
-    tm[:] = np.arange(0, int(days))
+    tm[:] = np.arange(0, days)
 
     # We have 256 levels of temperature
     # So 0.5 C between -60C and 68C

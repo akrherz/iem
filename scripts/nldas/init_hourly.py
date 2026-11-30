@@ -10,7 +10,7 @@ from pyiem.util import logger, ncopen
 LOG = logger()
 
 
-def init_year(ts):
+def init_year(ts: datetime):
     """
     Create a new NetCDF file for a year of our specification!
     """
@@ -37,7 +37,7 @@ def init_year(ts):
     ts2 = datetime(ts.year + 1, 1, 1)
     days = (ts2 - ts).days
     LOG.info("Year %s has %s days", ts.year, days)
-    nc.createDimension("time", int(days) * 24)
+    nc.createDimension("time", days * 24)
     nc.createDimension("soil_level", 4)
 
     ncv = nc.createVariable("soil_level", float, ("soil_level",))
@@ -67,7 +67,7 @@ def init_year(ts):
     tm.standard_name = "time"
     tm.axis = "T"
     tm.calendar = "gregorian"
-    tm[:] = np.arange(0, int(days) * 24)
+    tm[:] = np.arange(0, days * 24)
 
     # NOTE: Condensation is + and Evapration is -
     # -128 to 127 for -25 to 25 `ACETLSM`
