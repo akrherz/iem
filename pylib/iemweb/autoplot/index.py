@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 import requests
+from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from pydantic import Field, ValidationError
 from pyiem.database import get_dbconnc, get_sqlalchemy_conn, sql_helper
 from pyiem.exceptions import BadWebRequest
@@ -46,6 +47,17 @@ DAT_GID_RE = re.compile(
 DATETIME_RE = re.compile(r"^(\d{4})/(\d{1,2})/(\d{1,2}) (\d{1,2})(\d{2})$")
 HIGHCHARTS = "12.1.2"
 OPENLAYERS = "7.5.1"
+
+# Fragments contain pre-escaped values and trusted markup.
+_templates = (
+    Environment(
+        loader=FileSystemLoader(pathlib.Path(__file__).parent / "templates"),
+        autoescape=False,
+        undefined=StrictUndefined,
+    )
+    .get_template("index.j2")
+    .module.__dict__
+)
 
 
 class Schema(CGIModel):
@@ -657,75 +669,21 @@ def add_content_to_res(fmt: str, apid: int, res: dict):
             "</div>"
             '<div id="ap_container_controls"></div>'
         )
-        res["extrascripts"] += f"""
-<script src="/vendor/highcharts/{HIGHCHARTS}/highcharts.js"></script>
-<script src="/vendor/highcharts/{HIGHCHARTS}/highcharts-more.js"></script>
-<script src="/vendor/highcharts/{HIGHCHARTS}/modules/accessibility.js">
-</script>
-<script src="/vendor/highcharts/{HIGHCHARTS}/modules/exporting.js"></script>
-<script src="/vendor/highcharts/{HIGHCHARTS}/modules/heatmap.js"></script>
-<script src="{imguri}.js"></script>
-        """
+        res["extrascripts"] += _templates["highcharts_scripts"](
+            HIGHCHARTS, imguri
+        )
     elif fmt == "maptable":
         res["image"] = (
             '<div class="iem-maptable row" '
             f'data-geojson-src="{imguri}.geojson"></div>'
         )
-        res["headextra"] += """
-<link type="text/css"
-href="https://unpkg.com/tabulator-tables@6.3.1/dist/css/tabulator_bootstrap5.min.css"
-rel="stylesheet" />
-        """
-        res["extrascripts"] += """
-<script
-src='https://unpkg.com/tabulator-tables@6.3.1/dist/js/tabulator.min.js'>
-</script>
-<script src="/js/maptable.js?v=2"></script>
-        """
+        res["headextra"] += _templates["maptable_head"]()
+        res["extrascripts"] += _templates["maptable_scripts"]()
     elif fmt in ["png", "svg"]:
         timing_secs = get_timing(apid) + 1
-        res["image"] = f"""
-<div class="card mb-4">
-<div class="card-header">
-    <h4 class="card-title mb-0">
-        <span class="badge bg-primary me-2">3</span>
-        Generated Chart
-    </h4>
-</div>
-<div class="card-body">
-    <div id="willload" class="text-center p-4"
-        data-timingsecs={timing_secs}>
-        <div class="mb-3">
-<i class="bi bi-graph-up"
-style="font-size:2rem;color:#6c757d;margin-bottom:0.5rem;"
-aria-hidden="true"></i>
-            <p class="mb-2">Based on recent timings, plot generation
-            averages {timing_secs} seconds. Please wait while your
-            chart is being generated...</p>
-        </div>
-        <div class="progress" style="height: 8px;">
-<div id="timingbar"
-class="progress-bar progress-bar-striped progress-bar-animated bg-warning"
-role="progressbar" aria-valuenow="0"
-aria-valuemin="0" aria-valuemax="{timing_secs}"
-style="width: 0%;"></div>
-        </div>
-    </div>
-    <div class="text-center">
-        <img src="{imguri}.{fmt}" class="img-fluid"
-                id="theimage" alt="Generated chart" />
-    </div>
-</div>
-</div>
-        """
+        res["image"] = _templates["chart"](imguri, fmt, timing_secs)
     elif fmt == "pdf":
-        res["image"] = f"""
-<object id="windrose-plot" src="{imguri}.{fmt}" width="700px"
-height="700px">
-<embed src="{imguri}.{fmt}" width="700px" height="700px">
-</embed>
-</object>
-        """
+        res["image"] = _templates["pdf"](imguri, fmt)
 
 
 def add_boilerplate_to_res(
@@ -753,108 +711,22 @@ def add_boilerplate_to_res(
         f'<div class="col-sm-8">{sel}</div></div>'
     )
 
-    res["formhtml"] = f"""
-<div class="row">
-    <div class="col-12">
-        <div class="card mb-4">
-            <div class="card-header">
-                <h4 class="card-title mb-0">
-                    <span class="badge bg-primary me-2">2</span>
-                    Configure Chart Options
-                </h4>
-            </div>
-            <div class="card-body">
-                <form method="GET" name="s" id="myForm">
-                    <input type="hidden" name="_wait" value="no" id="_wait">
-                    <input type="hidden" name="q" value="{apid}">
-                    <div class="apopts">
-                        {formhtml}
-                    </div>
-                    <div class="mt-4 d-flex gap-2 flex-wrap">
-                        <button type="submit" class="btn btn-primary"
-                        aria-label="Generate plot">
-                                     <i class="bi bi-graph-up me-1"
-                                         aria-hidden="true"></i>
-                            Generate Plot
-                        </button>
-                        <button type="submit" name="_cb" value="1"
-                                class="btn btn-outline-warning"
-                                aria-label="Force update and bypass cache">
-                                     <i class="bi bi-arrow-repeat me-1"
-                                         aria-hidden="true"></i>
-                            Force Update (bypass cache)
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
-{res["nassmsg"]}
-    """
-    if meta.get("report"):
-        res["dataextra"] = f"""
-<div class="card mb-4">
-    <div class="card-header">
-        <h4 class="card-title mb-0">
-            <span class="badge bg-success me-2">4</span>
-            Download Options
-        </h4>
-    </div>
-    <div class="card-body">
-        <div class="d-flex gap-2 flex-wrap">
-            <a href="{imguri}.txt" class="btn btn-primary"
-            aria-label="Download direct text link">
-                <i class="bi bi-file-text me-1" aria-hidden="true"></i>
-                Direct Text Link
-            </a>
-        """
-    if meta.get("data"):
-        res["dataextra"] += f"""
-            <a href="{imguri}.csv" class="btn btn-primary"
-            aria-label="Download CSV data">
-                <i class="bi bi-download me-1" aria-hidden="true"></i>
-                CSV Data
-            </a>
-            <a href="{imguri}.xlsx" class="btn btn-success"
-            aria-label="Download Excel file">
-                     <i class="bi bi-file-earmark-spreadsheet me-1"
-                         aria-hidden="true"></i>
-                     Excel Download
-            </a>
-        """
-    if meta["maptable"]:
-        res["dataextra"] += f"""
-            <a href="{imguri}.geojson" class="btn btn-info"
-            aria-label="Download GeoJSON file">
-                <i class="bi bi-map me-1" aria-hidden="true"></i>
-                GeoJSON
-            </a>
-        """
-    if meta.get("raster"):
-        res["dataextra"] += f"""
-            <a href="{imguri}.geotiff" class="btn btn-warning"
-            aria-label="Download GeoTIFF file">
-                <i class="bi bi-globe me-1" aria-hidden="true"></i>
-                GeoTIFF
-            </a>
-        """
-
-    # Close the download options card if we have any data extras
-    if res["dataextra"]:
-        res["dataextra"] += """
-        </div>
-    </div>
-</div>
-        """
-    res["issues"] = """
-<div class="alert alert-info">
-    <i class="bi bi-info-circle me-2" aria-hidden="true"></i>
-    If you notice plotting issues with the image above, please
-    <a class="alert-link" href="/info/contacts.php">contact us</a>
-    and provide the URL address currently shown by your web browser.
-</div>
-    """
+    res["formhtml"] = _templates["form"](apid, formhtml, res["nassmsg"])
+    report, data, maptable, raster = (
+        meta.get("report"),
+        meta.get("data"),
+        meta["maptable"],
+        meta.get("raster"),
+    )
+    if report or data or maptable or raster:
+        downloads = _templates["downloads"](
+            imguri, report, data, maptable, raster
+        )
+        if report:
+            res["dataextra"] = downloads
+        else:
+            res["dataextra"] += downloads
+    res["issues"] = _templates["issues"]()
 
 
 def generate_form(
@@ -1048,128 +920,16 @@ box above.</p>
 def generate(apid: int, request: Request, headers):
     """Return a dict of things for the template engine."""
     res = generate_form(apid, request, headers)
-    content = f"""
-<div class="row">
-    <div class="col-12">
-        <div class="card mb-4">
-            <div class="card-header bg-primary text-white">
-                <h3 class="card-title mb-0">
-                    <i class="bi bi-graph-up me-2" aria-hidden="true"></i>
-                    Automated Data Plotter
-                </h3>
-            </div>
-            <div class="card-body">
-                <p class="lead">This application dynamically generates many
-                types of graphs derived from various IEM data sources.
-                Feel free to use these generated graphics in whatever way
-                you wish.</p>
-                <div class="d-flex gap-2 flex-wrap">
-                          <a href="/plotting/auto/"
-                              class="btn btn-outline-secondary btn-sm"
-                              aria-label="Reset app">
-                                <i class="bi bi-arrow-repeat me-1"
-                                    aria-hidden="true"></i>
-                        Reset App
-                    </a>
-                          <a href="/explorer/"
-                              class="btn btn-outline-primary btn-sm"
-                              aria-label="Open IEM Explorer (Simplified)">
-                        <i class="bi bi-map me-1" aria-hidden="true"></i>
-                        IEM Explorer (Simplified)
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="row">
-    <div class="col-12">
-        <div class="card mb-4">
-            <div class="card-header">
-                <h4 class="card-title mb-0">
-                    <span class="badge bg-primary me-2">1</span>
-                    Select a Chart Type
-                </h4>
-            </div>
-            <div class="card-body">
-                <form method="GET" name="t">
-                    <div class="row g-3 align-items-end">
-                        <div class="col-12 col-lg-8">
-                            <label for="chart-select" class="form-label">
-                                Choose from available chart types:
-                            </label>
-                            {generate_autoplot_list(apid)}
-                        </div>
-                        <div class="col-12 col-lg-4">
-                            <button type="submit"
-                                    class="btn btn-primary w-100"
-                                    aria-label="Select plot type">
-                                          <i class="bi bi-arrow-right me-1"
-                                              aria-hidden="true"></i>
-                                Select Plot Type
-                            </button>
-                        </div>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
-
-{res["formhtml"]}
-
-{res["description"]}
-
-<div class="row">
-    <div class="col-12">
-        {res["image"]}
-
-        {res["dataextra"]}
-
-        {res["issues"]}
-    </div>
-</div>
-
-{features_for_id(res, apid)}
-
-{generate_overview(apid)}
-
-    """
     return {
         "title": res["title"],
-        "content": content,
-        "jsextra": f"""
-<script src="/vendor/openlayers/{OPENLAYERS}/ol.js" type="text/javascript">
-</script>
-<script src='/vendor/openlayers/{OPENLAYERS}/ol-layerswitcher.js'></script>
-<!-- needed for main select -->
-<script
- src="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/js/tom-select.complete.min.js">
-</script>
-{res["extrascripts"]}
-<script src="js/mapselect.js?v=2"></script>
-<script src="/js/select2.js?v=3"></script>
-<script type="module" src="/plotting/auto/index.module.js?v=2"></script>
-        """,
-        "headextra": f"""
- <link rel="stylesheet" type="text/css"
- href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" />
-<link
- href="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/css/tom-select.css"
- rel="stylesheet">
-<link
- href="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/css/tom-select.bootstrap5.css"
- rel="stylesheet">
-
-<link rel="stylesheet"
- href="/vendor/openlayers/{OPENLAYERS}/ol.css" type="text/css">
-<link type="text/css"
- href="/vendor/openlayers/{OPENLAYERS}/ol-layerswitcher.css"
- rel="stylesheet" />
-<link type="text/css" href="/plotting/auto/index.css" rel="stylesheet" />
- {res["headextra"]}
-        """,
+        "content": _templates["page"](
+            generate_autoplot_list(apid),
+            res,
+            features_for_id(res, apid),
+            generate_overview(apid),
+        ),
+        "jsextra": _templates["scripts"](OPENLAYERS, res["extrascripts"]),
+        "headextra": _templates["head"](OPENLAYERS, res["headextra"]),
     }
 
 

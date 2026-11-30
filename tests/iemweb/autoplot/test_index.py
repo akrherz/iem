@@ -4,13 +4,16 @@ from pathlib import Path
 
 import pytest
 import requests
+from bs4 import BeautifulSoup
 from iemweb.autoplot.index import (
     DAT_GID_RE,
+    add_boilerplate_to_res,
     add_content_to_res,
     add_to_plotvars,
     application,
     compute_dat_label,
     dat_handler,
+    generate,
     generate_form,
     get_cookie_value,
     get_timing,
@@ -132,6 +135,97 @@ def test_plot_image_url_is_html_escaped():
         'src="/plotting/auto/plot/1/label:A&amp;B&quot;quote.js"'
         in res["extrascripts"]
     )
+
+
+@pytest.mark.parametrize("fmt", ["png", "svg", "pdf"])
+def test_chart_template_escapes_url(monkeypatch, fmt):
+    """Image and PDF templates retain escaped URLs and chart controls."""
+    monkeypatch.setattr("iemweb.autoplot.index.get_timing", lambda _: 4)
+    res = {"imguri": '/plot/a&b"c', "image": ""}
+    add_content_to_res(fmt, 1, res)
+    soup = BeautifulSoup(res["image"], "html.parser")
+    if fmt == "pdf":
+        obj = soup.select_one("object")
+        embed = soup.select_one("embed")
+        assert obj is not None
+        assert obj["src"] == '/plot/a&b"c.pdf'
+        assert embed is not None
+        assert embed["src"] == '/plot/a&b"c.pdf'
+    else:
+        image = soup.select_one("#theimage")
+        progress = soup.select_one("#willload")
+        assert image is not None
+        assert image["src"] == f'/plot/a&b"c.{fmt}'
+        assert progress is not None
+        assert progress["data-timingsecs"] == "5"
+    assert "&amp;" in res["image"]
+    assert "&quot;" in res["image"]
+
+
+@pytest.mark.parametrize(
+    ("flags", "extensions"),
+    [
+        ({}, set()),
+        ({"report": True}, {"txt"}),
+        ({"data": True}, {"csv", "xlsx"}),
+        ({"maptable": True, "raster": True}, {"geojson", "geotiff"}),
+        (
+            {"report": True, "data": True, "maptable": True, "raster": True},
+            {"txt", "csv", "xlsx", "geojson", "geotiff"},
+        ),
+    ],
+)
+def test_download_template_options(flags, extensions):
+    """Only supported downloads are rendered with escaped URLs."""
+    meta = {"maptable": False, **flags}
+    res = {"imguri": '/plot/a&b"c', "nassmsg": "", "dataextra": ""}
+    add_boilerplate_to_res("png", meta, res, 42, "<input name='test'>")
+    soup = BeautifulSoup(res["dataextra"], "html.parser")
+    assert {link["href"] for link in soup.select("a")} == {
+        f'/plot/a&b"c.{ext}' for ext in extensions
+    }
+    if extensions:
+        assert "&amp;" in res["dataextra"]
+        assert "&quot;" in res["dataextra"]
+    else:
+        assert res["dataextra"] == ""
+    form = BeautifulSoup(res["formhtml"], "html.parser")
+    apid = form.select_one("input[name=q]")
+    assert apid is not None
+    assert apid["value"] == "42"
+    assert form.select_one("input[name=test]") is not None
+
+
+def test_page_template_includes_existing_fragments(monkeypatch):
+    """Page composition keeps form, image, feature, and asset fragments."""
+    res = {
+        "title": "Chart",
+        "formhtml": '<form id="example"></form>',
+        "description": "<p>Description</p>",
+        "image": '<img id="theimage">',
+        "dataextra": "<p>Downloads</p>",
+        "issues": "<p>Issues</p>",
+        "extrascripts": '<script src="/extra.js"></script>',
+        "headextra": '<link href="/extra.css">',
+    }
+    monkeypatch.setattr(
+        "iemweb.autoplot.index.generate_form", lambda *_args: res
+    )
+    monkeypatch.setattr(
+        "iemweb.autoplot.index.features_for_id",
+        lambda *_args: "<p>Features</p>",
+    )
+    monkeypatch.setattr(
+        "iemweb.autoplot.index.generate_overview", lambda _: "<p>Overview</p>"
+    )
+    page = generate(1, _request(), [])
+    soup = BeautifulSoup(page["content"], "html.parser")
+    assert soup.select_one("#chart-select") is not None
+    assert soup.select_one("#example") is not None
+    assert soup.select_one("#theimage") is not None
+    assert all(text in soup.get_text() for text in ("Features", "Overview"))
+    assert 'src="/extra.js"' in page["jsextra"]
+    assert 'href="/extra.css"' in page["headextra"]
 
 
 @pytest.mark.parametrize(
