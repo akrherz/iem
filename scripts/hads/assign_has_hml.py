@@ -5,15 +5,14 @@ Run from RUN_0Z.sh
 
 import pandas as pd
 import requests
-from pyiem.database import sql_helper, with_sqlalchemy_conn
+from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.util import logger
 from sqlalchemy.engine import Connection
 
 LOG = logger()
 
 
-@with_sqlalchemy_conn("mesosite")
-def deal_with_unknown(station: str, conn: Connection = None):
+def deal_with_unknown(station: str, conn: Connection):
     """Figure out what to do."""
     LOG.info("Unknown station %s logic is running", station)
     # 1. Is this site a COOP?
@@ -64,7 +63,11 @@ def deal_with_unknown(station: str, conn: Connection = None):
             "lat": meta["latitude"],
         },
     )
-    iemid = res.first()[0]
+    result = res.fetchone()
+    if result is None:
+        LOG.warning("Failed to insert station %s into mesosite", station)
+        return
+    iemid = result[0]
     LOG.warning("Adding mesosite entry %s for %s", iemid, station)
     conn.execute(
         sql_helper("""
@@ -76,8 +79,7 @@ def deal_with_unknown(station: str, conn: Connection = None):
     conn.commit()
 
 
-@with_sqlalchemy_conn("mesosite")
-def load_sites(conn: Connection = None) -> pd.DataFrame:
+def load_sites(conn: Connection) -> pd.DataFrame:
     """Figure out what we have."""
     return pd.read_sql(
         sql_helper("""
@@ -89,8 +91,7 @@ SELECT id, network from stations s JOIN station_attributes a ON
     )
 
 
-@with_sqlalchemy_conn("hml")
-def load_obs(conn: Connection = None) -> pd.DataFrame:
+def load_obs(conn: Connection) -> pd.DataFrame:
     """Figure out who has HML data."""
     return pd.read_sql(
         sql_helper("""
@@ -102,34 +103,36 @@ def load_obs(conn: Connection = None) -> pd.DataFrame:
     )
 
 
-@with_sqlalchemy_conn("mesosite")
-def main(conn: Connection = None):
+def main():
     """Go."""
-    currentdf = load_sites()
-    LOG.info("mesosite has %s sites with HAS_HML", len(currentdf.index))
-    obsdf = load_obs()
-    LOG.info("hml has %s sites with HML data", len(obsdf.index))
+    with get_sqlalchemy_conn("mesosite") as conn:
+        currentdf = load_sites(conn)
+        LOG.info("mesosite has %s sites with HAS_HML", len(currentdf.index))
+    with get_sqlalchemy_conn("hml") as conn:
+        obsdf = load_obs(conn)
+        LOG.info("hml has %s sites with HML data", len(obsdf.index))
     # Find the difference
     addsites = obsdf.index.difference(currentdf.index)
     LOG.info("Adding %s sites to mesosite", len(addsites))
     if addsites.empty:
         return
-    for station in addsites:
-        res = conn.execute(
-            sql_helper(
-                """
-        INSERT into station_attributes(iemid, attr, value)
-        SELECT iemid, 'HAS_HML', '1' from stations where id = :station
-        and network ~* 'DCP' returning iemid
-        """
-            ),
-            {"station": station},
-        )
-        if res.rowcount == 0:
-            deal_with_unknown(station)
-        else:
-            LOG.warning("Added HAS_HML for %s to mesosite", station)
-    conn.commit()
+    with get_sqlalchemy_conn("mesosite") as conn:
+        for station in addsites:
+            res = conn.execute(
+                sql_helper(
+                    """
+            INSERT into station_attributes(iemid, attr, value)
+            SELECT iemid, 'HAS_HML', '1' from stations where id = :station
+            and network ~* 'DCP' returning iemid
+            """
+                ),
+                {"station": station},
+            )
+            if res.rowcount == 0:
+                deal_with_unknown(station, conn)
+            else:
+                LOG.warning("Added HAS_HML for %s to mesosite", station)
+        conn.commit()
 
 
 if __name__ == "__main__":

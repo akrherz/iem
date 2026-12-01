@@ -81,7 +81,7 @@ def plotter(ctx: Params):
         for _agg in ["min", "max"]:
             df2 = df[[_varname, "month", "year"]]
             df2 = df2[
-                df[_varname] == df.groupby("month")[_varname].transform(_agg)
+                df[_varname] == df.groupby("month")[_varname].transform(_agg)  # type: ignore
             ].copy()
             df2 = df2.rename(
                 columns={
@@ -131,7 +131,7 @@ def plotter(ctx: Params):
             continue
         yearlabel = "" if yearcol not in resdf.columns else f"\n{row[yearcol]}"
         ax.text(
-            month - offset,
+            month - offset,  # type: ignore
             row[col],
             f"{row[col]:.2f}{yearlabel}",
             ha="center",
@@ -165,6 +165,6 @@ def plotter(ctx: Params):
     ax.set_xticklabels(calendar.month_abbr[1:])
 
     box = ax.get_position()
-    ax.set_position([box.x0, box.y0, box.width, box.height * 0.95])
+    ax.set_position((box.x0, box.y0, box.width, box.height * 0.95))
 
     return fig, resdf

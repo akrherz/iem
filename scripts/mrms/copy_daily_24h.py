@@ -4,7 +4,7 @@ Run from RUN_2AM.sh
 """
 
 import subprocess
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import click
@@ -49,9 +49,7 @@ def workflow(dt: datetime):
 def main(dt: datetime):
     """Do Something"""
     # Compute midnight Central as UTC
-    dt = dt.replace(tzinfo=ZoneInfo("America/Chicago")).astimezone(
-        ZoneInfo("UTC")
-    )
+    dt = dt.replace(tzinfo=ZoneInfo("America/Chicago")).astimezone(UTC)
     LOG.info("Computed midnight UTC of %s", dt)
     workflow(dt)
 

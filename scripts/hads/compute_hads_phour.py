@@ -24,8 +24,8 @@ import click
 import numpy as np
 import pandas as pd
 from pyiem.database import (
+    get_sqlalchemy_conn,
     sql_helper,
-    with_sqlalchemy_conn,
 )
 from pyiem.util import logger
 from sqlalchemy.engine import Connection
@@ -34,8 +34,7 @@ LOG = logger()
 NWSLI_RE = re.compile(r"^[A-Z]{4}[0-9]{1}$")
 
 
-@with_sqlalchemy_conn("mesosite")
-def build_metadata(conn: Connection | None = None) -> pd.DataFrame:
+def build_metadata(conn: Connection) -> pd.DataFrame:
     """Create the necessary metadata to do our work."""
     return pd.read_sql(
         sql_helper(
@@ -49,10 +48,7 @@ def build_metadata(conn: Connection | None = None) -> pd.DataFrame:
     )
 
 
-@with_sqlalchemy_conn("hads")
-def insert_unknown_station(
-    station: str, conn: Connection | None = None
-) -> None:
+def insert_unknown_station(station: str, conn: Connection) -> None:
     """Allow for other processing to happen."""
     conn.execute(
         sql_helper(
@@ -64,8 +60,7 @@ def insert_unknown_station(
     conn.commit()
 
 
-@with_sqlalchemy_conn("hads")
-def build_obs(valid: datetime, conn: Connection | None = None) -> pd.DataFrame:
+def build_obs(valid: datetime, conn: Connection) -> pd.DataFrame:
     """Figure out the obs that we have!"""
     # We don't want PPH values valid at the valid time, that is the previous hr
     # Some stations have seconds values, le sigh
@@ -104,7 +99,7 @@ def set_value(
         return
     params = {"iemid": iemid, "value": value, "valid": valid}
     if iemid in hourlydf.index:
-        prev = float(hourlydf.at[iemid, "phour"])
+        prev = float(hourlydf.loc[iemid, "phour"])  # type: ignore
         if np.isclose(prev, value):
             return
         LOG.info("Updating iemid %s from %.2f to %.2f", iemid, prev, value)
@@ -132,14 +127,15 @@ def set_value(
     conn.commit()
 
 
-@with_sqlalchemy_conn("iem")
-def workflow(valid: datetime, conn: Connection | None = None):
+def workflow(valid: datetime, conn: Connection):
     """Do the necessary work for this date"""
-    metadf = build_metadata()
+    with get_sqlalchemy_conn("mesosite") as mconn:
+        metadf = build_metadata(mconn)
     LOG.info("Found %s DCP stations with valid tzname", len(metadf.index))
 
     # IMPORTANT valid is the hour of data we are processing for
-    obsdf = build_obs(valid)
+    with get_sqlalchemy_conn("hads") as hads_conn:
+        obsdf = build_obs(valid, hads_conn)
     LOG.info("Found %s HADS obs for %s", len(obsdf.index), valid)
 
     table = f"hourly_{valid:%Y}"
@@ -166,7 +162,8 @@ def workflow(valid: datetime, conn: Connection | None = None):
         if station not in metadf["id"].values:
             counts["unknown_station"] += 1
             if NWSLI_RE.match(str(station)):
-                insert_unknown_station(station)
+                with get_sqlalchemy_conn("hads") as hads_conn:
+                    insert_unknown_station(station, hads_conn)  # type: ignore
             continue
         iemid = metadf.index[metadf["id"] == station][0]
         # Scenario 1, 1 entry of PPH, easy
@@ -174,7 +171,11 @@ def workflow(valid: datetime, conn: Connection | None = None):
         if not filtered.empty:
             counts["has_pph"] += 1
             set_value(
-                conn, valid, hourlydf, iemid, filtered["value"].values[0]
+                conn,
+                valid,
+                hourlydf,
+                iemid,
+                filtered["value"].values[0],  # type: ignore
             )
             continue
         # Scenario 2, 2 entries of PCI at top of the hour
@@ -186,7 +187,7 @@ def workflow(valid: datetime, conn: Connection | None = None):
                 valid,
                 hourlydf,
                 iemid,
-                filtered["value"].values[-1] - filtered["value"].values[0],
+                filtered["value"].values[-1] - filtered["value"].values[0],  # type: ignore
             )
             continue
         # Scenario 3, only 1 PCI
@@ -208,7 +209,8 @@ def workflow(valid: datetime, conn: Connection | None = None):
 def main(valid: datetime):
     """Do Something"""
     valid = valid.replace(tzinfo=UTC)
-    workflow(valid)
+    with get_sqlalchemy_conn("iem") as conn:
+        workflow(valid, conn)
 
 
 if __name__ == "__main__":

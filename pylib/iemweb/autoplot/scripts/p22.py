@@ -75,8 +75,8 @@ def plotter(ctx: Params):
 
     df["high_freq"] = df["high_count"] / df["count"] * 100.0
     df["low_freq"] = df["low_count"] / df["count"] * 100.0
-    hvals = df["high_freq"].rolling(7, min_periods=1).mean().values
-    lvals = df["low_freq"].rolling(7, min_periods=1).mean().values
+    hvals = df["high_freq"].rolling(7, min_periods=1).mean().to_numpy()
+    lvals = df["low_freq"].rolling(7, min_periods=1).mean().to_numpy()
     title = (
         f"{ctx.sname}\nFreq of Temp between {minv}°F and {maxv}°F "
         "of NCEI-81 Average"

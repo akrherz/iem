@@ -14,7 +14,7 @@ from typing import Annotated
 import numpy as np
 import pandas as pd
 from matplotlib.patches import Rectangle
-from pyiem.database import sql_helper, with_sqlalchemy_conn
+from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.exceptions import NoDataFound
 from pyiem.plot import figure_axes
 from sqlalchemy.engine import Connection
@@ -62,8 +62,7 @@ def get_description() -> PlotDescription:
     )
 
 
-@with_sqlalchemy_conn("coop")
-def add_ctx(ctx: Params, conn: Connection | None = None):
+def add_ctx(ctx: Params, conn: Connection):
     """Get the raw infromations we need"""
     today = date.today()
     thisyear = today.year
@@ -145,7 +144,7 @@ def add_ctx(ctx: Params, conn: Connection | None = None):
         thisyear=pd.Series(dyear),
     )
     df = pd.DataFrame(d)
-    addval = int(df["doy"].values[0] - 1)
+    addval = int(df["doy"].iloc[0] - 1)
     sts = date(2000, 1, 1) + timedelta(days=addval)
     df["dates"] = pd.date_range(sts, periods=len(doys))
     df = df.set_index("doy")
@@ -164,7 +163,8 @@ def add_ctx(ctx: Params, conn: Connection | None = None):
 
 def get_highcharts(ctx: Params) -> str:
     """Do highcharts"""
-    add_ctx(ctx)
+    with get_sqlalchemy_conn("coop") as conn:
+        add_ctx(ctx, conn)
     rng = ctx["df"][["dates", "mins", "maxs"]].to_json(
         orient="values", date_format="iso"
     )
@@ -233,7 +233,8 @@ Highcharts.chart('{containername}', {{
 
 def plotter(ctx: Params):
     """Go"""
-    add_ctx(ctx)
+    with get_sqlalchemy_conn("coop") as conn:
+        add_ctx(ctx, conn)
     df = ctx["df"]
 
     (fig, ax) = figure_axes(title=ctx["title"], apctx=ctx)
