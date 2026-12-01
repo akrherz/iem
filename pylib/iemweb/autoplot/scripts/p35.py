@@ -47,7 +47,12 @@ class Params(AutoplotParams):
     )
     hours: Annotated[int, IntArg(label="Hours:")] = 24
     interval: Annotated[
-        float, FloatArg(label="Histogram Binning Width (unit of variable)")
+        float,
+        FloatArg(
+            ge=0.1,
+            le=10,
+            label="Histogram Binning Width [0.1 to 10] (unit of variable)",
+        ),
     ] = 1
 
 
@@ -64,10 +69,6 @@ def plotter(ctx: Params):
     hours = ctx.hours
     interval = ctx.interval
     varname = ctx.var
-    if interval > 10 or interval < 0.1:
-        raise NoDataFound(
-            "Invalid interval provided, positive number less than 10"
-        )
 
     with get_sqlalchemy_conn("asos") as conn:
         obs = pd.read_sql(
@@ -91,7 +92,7 @@ def plotter(ctx: Params):
                 "station": station,
                 "hours": timedelta(hours=hours),
             },
-            parse_dates="valid",
+            parse_dates=["valid"],
         )
     if obs.empty:
         raise NoDataFound("No non-null data found")
@@ -142,6 +143,6 @@ def plotter(ctx: Params):
     ax.set_xticklabels(calendar.month_abbr[1:])
     ax.set_xlim(0, 366)
 
-    ax.set_ylim(0 - p99, p99)
+    ax.set_ylim(float(0 - p99), float(p99))
 
     return fig, resultdf

@@ -74,7 +74,7 @@ def plotter(ctx: Params):
         if pd.isna(row["last_year"]):
             label = "None"
         ax.text(
-            i,
+            i,  # type: ignore
             row["freq"] + 2,
             label,
             ha="center",

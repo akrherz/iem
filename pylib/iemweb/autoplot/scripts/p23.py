@@ -6,6 +6,7 @@ temperature or precipitation departures and El Nino index values.
 from datetime import date, datetime, timedelta
 from typing import Annotated
 
+import matplotlib.dates as mdates
 import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
@@ -153,8 +154,8 @@ def plotter(ctx: Params):
     if varname == "precip":
         _a, _b = _b, _a
     bars = ax.bar(
-        df.index.date,
-        df[varname].values,
+        df.index.to_numpy(),
+        df[varname].to_numpy(),
         fc=_a,
         ec=_a,
         width=30,
@@ -168,7 +169,11 @@ def plotter(ctx: Params):
     ax2 = ax.twinx()
 
     ax2.plot(
-        ndf.index.values, ndf["anom_34"].values, zorder=2, color="k", lw=2.0
+        ndf.index.values,
+        ndf["anom_34"].to_numpy(),
+        zorder=2,
+        color="k",
+        lw=2.0,
     )
     ax2.set_ylabel("<-- La Niña :: Niño 3.4 Index (line) :: El Niño -->")
     ax2.set_ylim(-3, 3)
@@ -177,7 +182,7 @@ def plotter(ctx: Params):
     ax.grid(True)
     ax.set_xticks(xticks)
     ax.set_xticklabels(xticklabels)
-    ax.set_xlim(sts, ets)
+    ax.set_xlim(mdates.date2num(sts), mdates.date2num(ets))
     maxv = df[varname].abs().max() + 2
     ax.set_ylim(0 - maxv, maxv)
 

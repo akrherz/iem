@@ -10,7 +10,7 @@ from pyiem.util import logger, ncopen
 LOG = logger()
 
 
-def init_year(ts):
+def init_year(ts: datetime):
     """
     Create a new NetCDF file for a year of our specification!
     """
@@ -40,7 +40,7 @@ def init_year(ts):
     nc.createDimension("lon", nx)
     ts2 = datetime(ts.year + 1, 1, 1)
     days = (ts2 - ts).days
-    nc.createDimension("time", int(days))
+    nc.createDimension("time", days)
     nc.createDimension("nv", 2)
 
     # Setup Coordinate Variables
@@ -75,7 +75,7 @@ def init_year(ts):
     tm.standard_name = "time"
     tm.axis = "T"
     tm.calendar = "gregorian"
-    tm[:] = np.arange(0, int(days))
+    tm[:] = np.arange(0, days)
 
     p01d = nc.createVariable(
         "p01d", np.uint16, ("time", "lat", "lon"), fill_value=65535

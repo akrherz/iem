@@ -44,13 +44,13 @@ def init_year(ts: datetime, for_dep=False, ci=False):
     nc.createDimension("lat", mrms.MRMS4IEMRE_NY)
     nc.createDimension("lon", mrms.MRMS4IEMRE_NX)
     days = 2 if ci else ((ts.replace(year=ts.year + 1)) - ts).days
-    day_axis = np.arange(0, int(days))
+    day_axis = np.arange(0, days)
     if for_dep:
         # April 11 through June 15
         days = 20 + 31 + 15
         tidx0 = iemre.daily_offset(ts.replace(month=4, day=11))
         day_axis = np.arange(tidx0, tidx0 + days)
-    nc.createDimension("time", int(days))
+    nc.createDimension("time", days)
     nc.createDimension("nv", 2)
 
     # Setup Coordinate Variables

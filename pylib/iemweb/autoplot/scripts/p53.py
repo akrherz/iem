@@ -166,10 +166,10 @@ def plotter(ctx: Params):
         val = df["dnull"].sum() / df["count"].sum() * 100.0
         ax.bar(
             x,
-            df["dnull"].values,
+            df["dnull"].to_numpy(),
             bottom=(
                 df["p6"] + df["p5"] + df["p4"] + df["p3"] + df["p2"] + df["p1"]
-            ).values,
+            ).to_numpy(),
             width=1,
             fc="white",
             ec="None",
@@ -178,8 +178,10 @@ def plotter(ctx: Params):
     val = df["d6"].sum() / df["count"].sum() * 100.0
     ax.bar(
         x,
-        df["p6"].values,
-        bottom=(df["p5"] + df["p4"] + df["p3"] + df["p2"] + df["p1"]).values,
+        df["p6"].to_numpy(),
+        bottom=(
+            df["p5"] + df["p4"] + df["p3"] + df["p2"] + df["p1"]
+        ).to_numpy(),
         width=1,
         fc="red",
         ec="None",
@@ -188,8 +190,8 @@ def plotter(ctx: Params):
     val = df["d5"].sum() / df["count"].sum() * 100.0
     ax.bar(
         x,
-        df["p5"].values,
-        bottom=(df["p4"] + df["p3"] + df["p2"] + df["p1"]).values,
+        df["p5"].to_numpy(),
+        bottom=(df["p4"] + df["p3"] + df["p2"] + df["p1"]).to_numpy(),
         width=1,
         fc="tan",
         ec="None",
@@ -198,8 +200,8 @@ def plotter(ctx: Params):
     val = df["d4"].sum() / df["count"].sum() * 100.0
     ax.bar(
         x,
-        df["p4"].values,
-        bottom=(df["p3"] + df["p2"] + df["p1"]).values,
+        df["p4"].to_numpy(),
+        bottom=(df["p3"] + df["p2"] + df["p1"]).to_numpy(),
         width=1,
         fc="yellow",
         ec="None",
@@ -208,18 +210,18 @@ def plotter(ctx: Params):
     val = df["d3"].sum() / df["count"].sum() * 100.0
     ax.bar(
         x,
-        df["p3"].values,
+        df["p3"].to_numpy(),
         width=1,
         fc="green",
-        bottom=(df["p2"] + df["p1"]).values,
+        bottom=(df["p2"] + df["p1"]).to_numpy(),
         ec="None",
         label=f">={t2},<{t3} ({val:.2f}%)",
     )
     val = df["d2"].sum() / df["count"].sum() * 100.0
     ax.bar(
         x,
-        df["p2"].values,
-        bottom=df["p1"].values,
+        df["p2"].to_numpy(),
+        bottom=df["p1"].to_numpy(),
         width=1,
         fc="blue",
         ec="None",
@@ -228,7 +230,7 @@ def plotter(ctx: Params):
     val = df["d1"].sum() / df["count"].sum() * 100.0
     ax.bar(
         x,
-        df["p1"].values,
+        df["p1"].to_numpy(),
         width=1,
         fc="purple",
         ec="None",
@@ -247,7 +249,7 @@ def plotter(ctx: Params):
     # Shrink current axis's height by 10% on the bottom
     box = ax.get_position()
     ax.set_position(
-        [box.x0, box.y0 + box.height * 0.2, box.width, box.height * 0.8]
+        (box.x0, box.y0 + box.height * 0.2, box.width, box.height * 0.8)
     )
 
     ax.legend(

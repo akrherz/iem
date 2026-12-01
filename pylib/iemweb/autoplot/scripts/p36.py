@@ -10,7 +10,7 @@ from typing import Annotated
 import matplotlib.patheffects as PathEffects
 import numpy as np
 import pandas as pd
-from pyiem.database import sql_helper, with_sqlalchemy_conn
+from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.exceptions import NoDataFound
 from pyiem.plot import figure_axes
 from sqlalchemy.engine import Connection
@@ -56,8 +56,7 @@ def get_description() -> PlotDescription:
     )
 
 
-@with_sqlalchemy_conn("coop")
-def plotter(ctx: Params, conn: Connection = None):
+def real_plotter(ctx: Params, conn: Connection):
     """Go"""
     station = ctx.station
 
@@ -77,14 +76,14 @@ def plotter(ctx: Params, conn: Connection = None):
         ),
         {"station": station, "ets": last_date},
     )
-    if res.rowcount == 0:
+    row = res.fetchone()
+    if row is None:
         raise NoDataFound("No results found for query")
 
-    baseyear = None
+    baseyear = row[0]
+    avgs = np.ones((datetime.now().year - baseyear + 1, 12)) * -99.0
+    avgs[row[0] - baseyear, row[1] - 1] = row[2]
     for row in res:
-        if baseyear is None:
-            baseyear = row[0]
-            avgs = np.ones((datetime.now().year - baseyear + 1, 12)) * -99.0
         avgs[row[0] - baseyear, row[1] - 1] = row[2]
 
     matrix = np.zeros((12, 12))
@@ -160,3 +159,9 @@ def plotter(ctx: Params, conn: Connection = None):
     ax.set_ylabel("...this month for same year")
 
     return fig, df
+
+
+def plotter(ctx: Params):
+    """Go plot stuff."""
+    with get_sqlalchemy_conn("coop") as conn:
+        return real_plotter(ctx, conn)
