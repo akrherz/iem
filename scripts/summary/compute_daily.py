@@ -22,21 +22,40 @@ LOG = logger()
 warnings.simplefilter("ignore", RuntimeWarning)
 
 
-def clean(val, floor, ceiling):
-    """Make sure RH values are always sane"""
-    if val > ceiling or val < floor or pd.isna(val):
-        return None
+def clean(val):
+    """Make sure values are floats."""
+    if pd.isna(val):
+        return val
     if isinstance(val, munits.Quantity):
         return float(val.magnitude)
     return float(val)
 
 
+def is_new(
+    oldval: float | None, newval: float | None, ge: float, le: float
+) -> bool:
+    """Decision."""
+    newval = clean(newval)
+    if pd.isnull(oldval) and pd.isnull(newval):
+        return False
+    if pd.isnull(newval) or newval < ge or newval > le:
+        return False
+    # QC the old val against current standards
+    if pd.isnull(oldval) or oldval < ge or oldval > le:
+        oldval = None
+    return pd.isnull(oldval) or abs(newval - oldval) > 0.01
+
+
 def compute_wind_gusts_asos(gdf, currentrow, newdata):
     """Do wind gust logic."""
-    dfmax = max([gdf["gust"].max(), gdf["peak_wind_gust"].max()])
-    if pd.isnull(dfmax) or (
-        currentrow["max_gust"] is not None and currentrow["max_gust"] >= dfmax
-    ):
+    dfmax = gdf[["gust", "peak_wind_gust"]].max().max()
+    if pd.isnull(dfmax):
+        # If database has no gusts and we have one set, cull it
+        if pd.notna(currentrow["max_gust"]):
+            newdata["max_gust"] = None
+        return
+    # If database gust is larger and within bounds, do nothing
+    if currentrow["max_gust"] >= dfmax and currentrow["max_gust"] < 200:
         return
     newdata["max_gust"] = dfmax
     # need to figure out timestamp
@@ -45,28 +64,15 @@ def compute_wind_gusts_asos(gdf, currentrow, newdata):
         peakrows = gdf[gdf["gust"] == dfmax]
         if peakrows.empty:
             return
-        newdata["max_gust_ts"] = peakrows.iloc[0]["valid"]
-        is_new("max_drct", peakrows.iloc[0]["drct"], currentrow, newdata)
+        if is_new(currentrow["max_drct"], peakrows.iloc[0]["drct"], 0, 360):
+            newdata["max_gust_ts"] = peakrows.iloc[0]["valid"]
+            newdata["max_drct"] = clean(peakrows.iloc[0]["drct"])
     else:
-        newdata["max_gust_ts"] = peakrows.iloc[0]["peak_wind_time"]
-        is_new(
-            "max_drct", peakrows.iloc[0]["peak_wind_drct"], currentrow, newdata
-        )
-
-
-def is_new(colname: str, newval, currentrow, newdata):
-    """Comp and set."""
-    if pd.isnull(newval):
-        return
-    # Special case for tmpf account
-    if colname in ["max_tmpf", "min_tmpf"] and pd.isnull(currentrow[colname]):
-        newdata[colname] = newval
-        return
-    if (
-        pd.isnull(currentrow[colname])
-        or abs(newval - currentrow[colname]) > 0.01
-    ):
-        newdata[colname] = newval
+        if is_new(
+            currentrow["max_drct"], peakrows.iloc[0]["peak_wind_drct"], 0, 360
+        ):
+            newdata["max_gust_ts"] = peakrows.iloc[0]["peak_wind_time"]
+            newdata["max_drct"] = clean(peakrows.iloc[0]["peak_wind_drct"])
 
 
 def get_rwis_obs(dt: date) -> pd.DataFrame:
@@ -142,14 +148,19 @@ def do_rh(ldf: pd.DataFrame, currentrow: dict, newdata: dict):
     if len(hasdf.index) < 2:
         return
     totsecs = hasdf["timedelta"].sum()
-    is_new(
-        "avg_rh",
-        clean((hasdf["relh"] * hasdf["timedelta"]).sum() / totsecs, 1, 100),
-        currentrow,
-        newdata,
-    )
-    is_new("min_rh", clean(hasdf["relh"].min(), 1, 100), currentrow, newdata)
-    is_new("max_rh", clean(hasdf["relh"].max(), 1, 100), currentrow, newdata)
+    newval = (hasdf["relh"] * hasdf["timedelta"]).sum() / totsecs
+    if is_new(
+        currentrow["avg_rh"],
+        newval,
+        1,
+        100,
+    ):
+        newdata["avg_rh"] = clean(newval)
+
+    if is_new(currentrow["min_rh"], hasdf["relh"].min(), 1, 100):
+        newdata["min_rh"] = clean(hasdf["relh"].min())
+    if is_new(currentrow["max_rh"], hasdf["relh"].max(), 1, 100):
+        newdata["max_rh"] = clean(hasdf["relh"].max())
 
 
 def do_wind(ldf: pd.DataFrame, currentrow: dict, newdata: dict):
@@ -160,28 +171,30 @@ def do_wind(ldf: pd.DataFrame, currentrow: dict, newdata: dict):
     totsecs = hasdf["timedelta"].sum()
     uavg = (hasdf["u"] * hasdf["timedelta"]).sum() / totsecs
     vavg = (hasdf["v"] * hasdf["timedelta"]).sum() / totsecs
-    is_new(
-        "vector_avg_drct",
-        clean(
-            mcalc.wind_direction(uavg * munits.knots, vavg * munits.knots),
-            0,
-            360,
-        ),
-        currentrow,
-        newdata,
-    )
-    is_new(
-        "avg_sknt",
-        clean((hasdf["sknt"] * hasdf["timedelta"]).sum() / totsecs, 0, 150),
-        currentrow,
-        newdata,
-    )
-    is_new(
-        "max_sknt",
-        clean(hasdf["sknt"].max(), 0, 150),
-        currentrow,
-        newdata,
-    )
+    newval = mcalc.wind_direction(uavg * munits.knots, vavg * munits.knots)
+    if is_new(
+        currentrow["vector_avg_drct"],
+        newval,
+        0,
+        360,
+    ):
+        newdata["vector_avg_drct"] = clean(newval)
+    newval = (hasdf["sknt"] * hasdf["timedelta"]).sum() / totsecs
+    if is_new(
+        currentrow["avg_sknt"],
+        newval,
+        0,
+        150,  # arb
+    ):
+        newdata["avg_sknt"] = clean(newval)
+    newval = hasdf["sknt"].max()
+    if is_new(
+        currentrow["max_sknt"],
+        newval,
+        0,
+        150,  # arb
+    ):
+        newdata["max_sknt"] = clean(newval)
 
 
 def do_temp(ldf: pd.DataFrame, currentrow: dict, newdata: dict):
@@ -189,58 +202,70 @@ def do_temp(ldf: pd.DataFrame, currentrow: dict, newdata: dict):
     hasdf = ldf[pd.notna(ldf["feel"])]
     if len(hasdf.index) > 1:
         totsecs = hasdf["timedelta"].sum()
-        is_new(
-            "max_feel",
-            clean(hasdf["feel"].max(), -150, 200),
-            currentrow,
-            newdata,
-        )
-        is_new(
-            "avg_feel",
-            clean(
-                (hasdf["feel"] * hasdf["timedelta"]).sum() / totsecs, -150, 200
-            ),
-            currentrow,
-            newdata,
-        )
-        is_new(
-            "min_feel",
-            clean(hasdf["feel"].min(), -150, 200),
-            currentrow,
-            newdata,
-        )
+        if is_new(
+            currentrow["max_feel"],
+            hasdf["feel"].max(),
+            -150,
+            200,
+        ):
+            newdata["max_feel"] = clean(hasdf["feel"].max())
+        newval = (hasdf["feel"] * hasdf["timedelta"]).sum() / totsecs
+        if is_new(
+            currentrow["avg_feel"],
+            newval,
+            -150,
+            200,
+        ):
+            newdata["avg_feel"] = clean(newval)
+        if is_new(
+            currentrow["min_feel"],
+            hasdf["feel"].min(),
+            -150,
+            200,
+        ):
+            newdata["min_feel"] = clean(hasdf["feel"].min())
 
     hasdf = ldf[pd.notna(ldf["dwpf"])]
     if len(hasdf.index) > 1:
-        is_new(
-            "max_dwpf",
-            clean(hasdf["dwpf"].max(), -150, 100),
-            currentrow,
-            newdata,
-        )
-        is_new(
-            "min_dwpf",
-            clean(hasdf["dwpf"].min(), -150, 100),
-            currentrow,
-            newdata,
-        )
+        newval = hasdf["dwpf"].max()
+        if is_new(
+            currentrow["max_dwpf"],
+            newval,
+            -150,
+            100,
+        ):
+            newdata["max_dwpf"] = clean(newval)
+
+        newval = hasdf["dwpf"].min()
+        if is_new(
+            currentrow["min_dwpf"],
+            newval,
+            -150,
+            100,
+        ):
+            newdata["min_dwpf"] = clean(newval)
 
     hasdf = ldf[pd.notna(ldf["tmpf"])]
     if len(hasdf.index) > 1:
         # Careful here to not overwrite what ACIS may provide, so we
         # constrain this elsewhere to be currently null
-        is_new(
-            "max_tmpf",
-            clean(hasdf["tmpf"].max(), -150, 140),
-            currentrow,
-            newdata,
-        )
-        is_new(
-            "min_tmpf",
-            clean(hasdf["tmpf"].min(), -150, 140),
-            currentrow,
-            newdata,
-        )
+        newval = hasdf["tmpf"].max()
+        if pd.isna(currentrow["max_tmpf"]) and is_new(
+            currentrow["max_tmpf"],
+            newval,
+            -150,
+            140,
+        ):
+            newdata["max_tmpf"] = clean(newval)
+
+        newval = hasdf["tmpf"].min()
+        if pd.isna(currentrow["min_tmpf"]) and is_new(
+            currentrow["min_tmpf"],
+            newval,
+            -150,
+            140,
+        ):
+            newdata["min_tmpf"] = clean(newval)
 
 
 def do(dt: date, netclass: str, meta: dict):
@@ -282,7 +307,7 @@ def do(dt: date, netclass: str, meta: dict):
                 dt,
             )
             icursor.execute(
-                f"INSERT into {table} (iemid, day) values (%s, %s)",
+                f"INSERT into {table} (iemid, day) values (%s, %s)",  # type: ignore
                 (iemid, dt),
             )
             # Commit this immediately attempting to avoid a deadlock that
@@ -308,13 +333,14 @@ def do(dt: date, netclass: str, meta: dict):
             logmsg.append(f"{key} {currentrow[key]}->{val}")
             cols.append(f"{key} = %s")
             args.append(val)
-        LOG.debug("%s %s", currentrow["id"], ", ".join(logmsg))
+        LOG.info("%s %s", currentrow["id"], ", ".join(logmsg))
         args.extend([iemid, dt])
 
         sql = ", ".join(cols)
 
         icursor.execute(
-            f"UPDATE {table} SET {sql} WHERE iemid = %s and day = %s", args
+            f"UPDATE {table} SET {sql} WHERE iemid = %s and day = %s",  # type: ignore
+            args,
         )
         updates += 1
         if icursor.rowcount == 0:
@@ -348,8 +374,10 @@ def main(dt: datetime):
     for netclass, meta in settings.items():
         try:
             do(dt_, netclass, meta)
-        except Exception:
-            LOG.exception("compute_daily %s %s failed", netclass, dt_)
+        except Exception as exp:
+            LOG.exception(
+                "compute_daily %s %s failed %s", netclass, dt_, exc_info=exp
+            )
 
 
 if __name__ == "__main__":
