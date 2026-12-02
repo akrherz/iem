@@ -55,7 +55,11 @@ def compute_wind_gusts_asos(gdf, currentrow, newdata):
             newdata["max_gust"] = None
         return
     # If database gust is larger and within bounds, do nothing
-    if currentrow["max_gust"] >= dfmax and currentrow["max_gust"] < 200:
+    if (
+        pd.notna(currentrow["max_gust"])
+        and currentrow["max_gust"] >= dfmax
+        and currentrow["max_gust"] < 200  # arb
+    ):
         return
     newdata["max_gust"] = dfmax
     # need to figure out timestamp
@@ -64,14 +68,14 @@ def compute_wind_gusts_asos(gdf, currentrow, newdata):
         peakrows = gdf[gdf["gust"] == dfmax]
         if peakrows.empty:
             return
+        newdata["max_gust_ts"] = peakrows.iloc[0]["valid"]
         if is_new(currentrow["max_drct"], peakrows.iloc[0]["drct"], 0, 360):
-            newdata["max_gust_ts"] = peakrows.iloc[0]["valid"]
             newdata["max_drct"] = clean(peakrows.iloc[0]["drct"])
     else:
+        newdata["max_gust_ts"] = peakrows.iloc[0]["peak_wind_time"]
         if is_new(
             currentrow["max_drct"], peakrows.iloc[0]["peak_wind_drct"], 0, 360
         ):
-            newdata["max_gust_ts"] = peakrows.iloc[0]["peak_wind_time"]
             newdata["max_drct"] = clean(peakrows.iloc[0]["peak_wind_drct"])
 
 
@@ -376,7 +380,7 @@ def main(dt: datetime):
             do(dt_, netclass, meta)
         except Exception as exp:
             LOG.exception(
-                "compute_daily %s %s failed %s", netclass, dt_, exc_info=exp
+                "compute_daily %s %s failed", netclass, dt_, exc_info=exp
             )
 
 
