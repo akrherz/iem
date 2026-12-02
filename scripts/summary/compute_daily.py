@@ -7,6 +7,7 @@ Called from RUN_MIDNIGHT.sh with no args
 """
 
 import warnings
+from collections.abc import Callable
 from datetime import date, datetime, timedelta
 
 import click
@@ -14,7 +15,8 @@ import metpy.calc as mcalc
 import numpy as np
 import pandas as pd
 from metpy.units import units as munits
-from pyiem.database import get_dbconn, get_sqlalchemy_conn, sql_helper
+from pyiem.database import get_dbconnc, get_sqlalchemy_conn, sql_helper
+from pyiem.observation import Observation, summary_update
 from pyiem.util import logger
 
 LOG = logger()
@@ -79,50 +81,61 @@ def compute_wind_gusts_asos(gdf, currentrow, newdata):
             newdata["max_drct"] = clean(peakrows.iloc[0]["peak_wind_drct"])
 
 
-def get_rwis_obs(dt: date) -> pd.DataFrame:
+def get_rwis_obs(dt: date, station: str | None) -> pd.DataFrame:
     """Get RWIS observations for a given date."""
+    ssql = " and t.id = :station" if station else ""
     with get_sqlalchemy_conn("rwis") as conn:
         obsdf = pd.read_sql(
-            sql_helper("""
+            sql_helper(
+                """
         select t.id as station, network, d.iemid, drct, sknt, gust, dwpf, tmpf,
         valid at time zone tzname as localvalid, valid, relh, feel from
         alldata d JOIN stations t on (t.iemid = d.iemid)
         where network ~* 'RWIS'
         and valid between :sts and :ets and t.tzname is not null
+        {ssql}
         and date(valid at time zone tzname) = :dt
-        ORDER by valid ASC
-        """),
+        ORDER by iemid ASC, valid ASC
+        """,
+                ssql=ssql,
+            ),
             conn,
             params={
                 "sts": dt - timedelta(days=2),
                 "ets": dt + timedelta(days=2),
                 "dt": dt,
+                "station": station,
             },
             index_col=None,
         )
     return obsdf
 
 
-def get_asos_obs(dt: date) -> pd.DataFrame:
+def get_asos_obs(dt: date, station: str | None) -> pd.DataFrame:
     """Get ASOS observations for a given date."""
+    ssql = " and t.id = :station" if station else ""
     with get_sqlalchemy_conn("asos") as conn:
         obsdf = pd.read_sql(
-            sql_helper("""
+            sql_helper(
+                """
         select station, network, iemid, drct, sknt, gust, dwpf, tmpf,
         valid at time zone tzname as localvalid, valid, relh, feel,
         peak_wind_gust, peak_wind_drct, peak_wind_time,
         peak_wind_time at time zone tzname as local_peak_wind_time from
         alldata d JOIN stations t on (t.id = d.station)
         where network ~* 'ASOS'
-        and valid between :sts and :ets and t.tzname is not null
+        and valid between :sts and :ets and t.tzname is not null {ssql}
         and date(valid at time zone tzname) = :dt
-        ORDER by valid ASC
-        """),
+        ORDER by iemid ASC, valid ASC, length(metar) DESC
+        """,
+                ssql=ssql,
+            ),
             conn,
             params={
                 "sts": dt - timedelta(days=2),
                 "ets": dt + timedelta(days=2),
                 "dt": dt,
+                "station": station,
             },
             index_col=None,
         )
@@ -272,55 +285,55 @@ def do_temp(ldf: pd.DataFrame, currentrow: dict, newdata: dict):
             newdata["min_tmpf"] = clean(newval)
 
 
-def do(dt: date, netclass: str, meta: dict):
+def pprint(val: float | None):
+    """Pretty."""
+    if val is None:
+        return "None"
+    return f"{val:.2f}"
+
+
+def process_network_class(
+    dt: date, netclass: str, get_func: Callable, one_station: str | None
+):
     """Process this date timestamp"""
-    iemaccess = get_dbconn("iem")
-    icursor = iemaccess.cursor()
+    iemaccess, icursor = get_dbconnc("iem")
     table = f"summary_{dt.year}"
     # Get what we currently know, just grab everything
+    ssql = " and t.id = :station" if one_station else ""
     with get_sqlalchemy_conn("iem") as conn:
         current = pd.read_sql(
             sql_helper(
                 """
-    SELECT s.*, t.id from {table} s JOIN stations t on (s.iemid = t.iemid)
-    WHERE day = :dt and network ~* :netclass
+    SELECT s.*, t.id, t.tzname
+    from {table} s JOIN stations t on (s.iemid = t.iemid)
+    WHERE day = :dt and network ~* :netclass {ssql}
             """,
                 table=table,
+                ssql=ssql,
             ),
             conn,
-            params={"dt": dt, "netclass": netclass},
+            params={"dt": dt, "netclass": netclass, "station": one_station},
             index_col="iemid",
         )
     LOG.info("Found %s summary entries for %s", len(current.index), netclass)
-    obsdf = meta["getobs"](dt)
+    obsdf = get_func(dt, one_station)
     if obsdf.empty:
-        LOG.info("no %s database entries for %s", netclass, dt)
+        LOG.warning("no %s database entries for %s", netclass, dt)
         return
     compute_things(obsdf)
 
     updates = 0
+    too_few_obs = 0
+    no_summary_entries = 0
     for iemid, gdf in obsdf.groupby("iemid"):
         if len(gdf.index) < 6:
+            too_few_obs += 1
             continue
-        if iemid not in current.index:
-            LOG.info(
-                "Adding %s for %s %s %s",
-                table,
-                gdf.iloc[0]["station"],
-                gdf.iloc[0]["network"],
-                dt,
-            )
-            icursor.execute(
-                f"INSERT into {table} (iemid, day) values (%s, %s)",  # type: ignore
-                (iemid, dt),
-            )
-            # Commit this immediately attempting to avoid a deadlock that
-            # has been difficult to track down
-            icursor.close()
-            iemaccess.commit()
-            icursor = iemaccess.cursor()
-            current.loc[iemid] = None
         newdata = {}
+        if iemid not in current.index:
+            no_summary_entries += 1
+            # Create an empty row
+            current.loc[iemid] = None
         currentrow = current.loc[iemid]
         if netclass == "ASOS":
             compute_wind_gusts_asos(gdf, currentrow, newdata)
@@ -328,38 +341,41 @@ def do(dt: date, netclass: str, meta: dict):
         do_wind(gdf, currentrow, newdata)
         do_temp(gdf, currentrow, newdata)
 
+        # If nothing changes...
         if not newdata:
             continue
-        cols = []
-        args = []
+
+        iemob = Observation(iemid=iemid, tzname=currentrow["tzname"], valid=dt)
+        iemob.load(icursor)
         logmsg = []
         for key, val in newdata.items():
-            logmsg.append(f"{key} {currentrow[key]}->{val}")
-            cols.append(f"{key} = %s")
-            args.append(val)
-        LOG.info("%s %s", currentrow["id"], ", ".join(logmsg))
-        args.extend([iemid, dt])
-
-        sql = ", ".join(cols)
-
-        icursor.execute(
-            f"UPDATE {table} SET {sql} WHERE iemid = %s and day = %s",  # type: ignore
-            args,
-        )
-        updates += 1
-        if icursor.rowcount == 0:
+            logmsg.append(f"{key} {pprint(currentrow[key])}->{pprint(val)}")
+            # Need to avoid greatest/least db logic
+            iemob.data[f"force_{key}"] = val
+        LOG.info("%s[%s] %s", currentrow["id"], iemid, ", ".join(logmsg))
+        if summary_update(icursor, iemob.data) != 1:
             LOG.info(
                 " update of %s[%s] was 0",
                 gdf.iloc[0]["station"],
                 gdf.iloc[0]["network"],
             )
+            continue
+        updates += 1
         if updates % 100 == 0:
             icursor.close()
+            LOG.info("Committing to database")
             iemaccess.commit()
             icursor = iemaccess.cursor()
 
-    LOG.info("Updated %s/%s summary rows", updates, len(current.index))
+    LOG.info(
+        "Updates %s, Too Few Obs: %s, No Summary Entries: %s, Original: %s",
+        updates,
+        too_few_obs,
+        no_summary_entries,
+        len(current.index),
+    )
     icursor.close()
+    LOG.info("Committing to database")
     iemaccess.commit()
     iemaccess.close()
 
@@ -368,19 +384,24 @@ def do(dt: date, netclass: str, meta: dict):
 @click.option(
     "--date", "dt", type=click.DateTime(), required=True, help="Date"
 )
-def main(dt: datetime):
+@click.option("--station", required=False, help="Force a single station.")
+def main(dt: datetime, station: str | None):
     """Go Main Go"""
     dt_ = dt.date()
     settings = {
-        "ASOS": {"database": "asos", "getobs": get_asos_obs},
-        "RWIS": {"database": "rwis", "getobs": get_rwis_obs},
+        "ASOS": get_asos_obs,
+        "RWIS": get_rwis_obs,
     }
-    for netclass, meta in settings.items():
+    for netclass, get_func in settings.items():
         try:
-            do(dt_, netclass, meta)
+            process_network_class(dt_, netclass, get_func, station)
         except Exception as exp:
             LOG.exception(
-                "compute_daily %s %s failed", netclass, dt_, exc_info=exp
+                "compute_daily %s %s failed %s",
+                netclass,
+                dt_,
+                str(exp),
+                exc_info=exp,
             )
 
 
