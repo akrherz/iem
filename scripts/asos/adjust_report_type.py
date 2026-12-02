@@ -24,7 +24,7 @@ def arbpick(asosdb, year, station, gdf):
     for _, row in gdf.iterrows():
         cursor.execute(
             f"UPDATE t{year} SET report_type = 3 where station = %s and "
-            "valid = %s",
+            "valid = %s and report_type = 4",
             (station, row["max_valid"]),
         )
     cursor.close()
