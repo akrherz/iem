@@ -9,6 +9,7 @@ Called from RUN_MIDNIGHT.sh with no args
 import warnings
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
+from typing import Any
 
 import click
 import metpy.calc as mcalc
@@ -52,9 +53,8 @@ def compute_wind_gusts_asos(gdf, currentrow, newdata):
     """Do wind gust logic."""
     dfmax = gdf[["gust", "peak_wind_gust"]].max().max()
     if pd.isnull(dfmax):
-        # If database has no gusts and we have one set, cull it
-        if pd.notna(currentrow["max_gust"]):
-            newdata["max_gust"] = None
+        # If database has no gusts, lets not do anything as perhaps
+        # This came from a CLI
         return
     # If database gust is larger and within bounds, do nothing
     if (
@@ -285,10 +285,12 @@ def do_temp(ldf: pd.DataFrame, currentrow: dict, newdata: dict):
             newdata["min_tmpf"] = clean(newval)
 
 
-def pprint(val: float | None):
+def pprint(val: Any):
     """Pretty."""
-    if val is None:
+    if pd.isna(val):
         return "None"
+    if isinstance(val, datetime):
+        return str(val)
     return f"{val:.2f}"
 
 
@@ -331,6 +333,12 @@ def process_network_class(
             continue
         newdata = {}
         if iemid not in current.index:
+            # Need to create an entry
+            LOG.info("Creating new summary entry for iemid %s", iemid)
+            icursor.execute(
+                f"INSERT INTO {table} (iemid, day) VALUES (%s, %s)",  # type: ignore
+                (iemid, dt),
+            )
             no_summary_entries += 1
             # Create an empty row
             current.loc[iemid] = None
@@ -363,7 +371,6 @@ def process_network_class(
         updates += 1
         if updates % 100 == 0:
             icursor.close()
-            LOG.info("Committing to database")
             iemaccess.commit()
             icursor = iemaccess.cursor()
 
@@ -375,7 +382,6 @@ def process_network_class(
         len(current.index),
     )
     icursor.close()
-    LOG.info("Committing to database")
     iemaccess.commit()
     iemaccess.close()
 
