@@ -210,7 +210,7 @@ def application(environ, start_response):
         bio = BytesIO()
         pd.DataFrame(res["events"]).to_excel(bio, index=False)
         start_response("200 OK", headers)
-        return [bio.getvalue()]
+        return bio.getvalue()
     if query.fmt == "csv":
         fn = f"{fnbase}.csv"
         headers = [
@@ -220,7 +220,7 @@ def application(environ, start_response):
         bio = StringIO()
         pd.DataFrame(res["events"]).to_csv(bio, index=False)
         start_response("200 OK", headers)
-        return [bio.getvalue().encode("utf-8")]
+        return bio.getvalue()
 
     res = json.dumps(res)
     start_response("200 OK", [("Content-type", "application/json")])

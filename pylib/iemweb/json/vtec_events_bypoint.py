@@ -241,7 +241,7 @@ def application(environ, start_response):
         bio = BytesIO()
         df.to_excel(bio, index=False)
         start_response("200 OK", headers)
-        return [bio.getvalue()]
+        return bio.getvalue()
     if fmt == "csv":
         fn = (
             f"vtec_{(0 - lon):.4f}W_{lat:.4f}N_{sdate:%Y%m%d}_"
@@ -254,7 +254,7 @@ def application(environ, start_response):
         bio = StringIO()
         df.to_csv(bio, index=False)
         start_response("200 OK", headers)
-        return [bio.getvalue().encode("utf-8")]
+        return bio.getvalue()
 
     res = to_json(df)
     start_response("200 OK", [("Content-type", "application/json")])

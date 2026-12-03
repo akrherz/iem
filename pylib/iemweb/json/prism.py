@@ -105,8 +105,8 @@ def dowork(environ: dict):
 
     res = json_response_dict(
         {
-            "gridi": int(i),
-            "gridj": int(j),
+            "gridi": i,
+            "gridj": j,
             "data": [],
             "disclaimer": (
                 "PRISM Climate Group, Oregon State University, "

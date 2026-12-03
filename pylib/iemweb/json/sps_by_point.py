@@ -170,7 +170,7 @@ def application(environ, start_response):
         bio = BytesIO()
         df.to_excel(bio, index=False)
         start_response("200 OK", headers)
-        return [bio.getvalue()]
+        return bio.getvalue()
     if fmt == "csv":
         fn = f"sps_{environ['lat']:.4f}N_{(0 - environ['lon']):.4f}W.csv"
         headers = [
@@ -180,8 +180,8 @@ def application(environ, start_response):
         bio = StringIO()
         df.to_csv(bio, index=False)
         start_response("200 OK", headers)
-        return [bio.getvalue().encode("utf-8")]
+        return bio.getvalue()
     res = to_json(data, df)
-    payload = json.dumps(res).replace(" NaN", " null").encode("ascii")
+    payload = json.dumps(res).replace(" NaN", " null")
     start_response("200 OK", [("Content-type", "application/json")])
     return payload

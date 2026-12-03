@@ -26,7 +26,7 @@ from datetime import datetime
 from typing import Annotated
 
 from pydantic import Field
-from pyiem.database import sql_helper, with_sqlalchemy_conn
+from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.web.fields import CALLBACK_FIELD
 from pyiem.webutil import CGIModel, iemapp
 from sqlalchemy.engine import Connection
@@ -47,8 +47,7 @@ class Schema(CGIModel):
     syear: Annotated[int, Field(description="Start Year")] = 1800
 
 
-@with_sqlalchemy_conn("coop")
-def run(query: Schema, conn: Connection | None = None) -> dict:
+def run(query: Schema, conn: Connection) -> dict:
     """Generate the data. Note, we have API users of this..."""
     res = conn.execute(
         sql_helper("""
@@ -158,7 +157,7 @@ def get_key(environ):
 def application(environ, start_response):
     """Answer request."""
     query: Schema = environ["_cgimodel_schema"]
-
-    payload = json.dumps(run(query))
+    with get_sqlalchemy_conn("coop") as conn:
+        payload = json.dumps(run(query, conn))
     start_response("200 OK", [("Content-type", "application/json")])
     return payload

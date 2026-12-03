@@ -124,9 +124,10 @@ def run(station, sdate, edate, gddbase, gddceil) -> dict:
                 "gddceil": gddceil,
             },
         )
-        if res.rowcount == 0:
+        row = res.fetchone()
+        if row is None:
             raise IncompleteWebRequest("No Data Found.")
-        accum, lon, lat = [float(x) for x in res.fetchone()]
+        accum, lon, lat = [float(x) for x in row]
     data = json_response_dict(
         {
             "station": station,

@@ -121,7 +121,7 @@ def dowork(
         # For reasons I can not figure out, postgresql would not pick the
         # date index first, which would is orders of magnitude faster, so
         # instead we do a CTE and OFFSET 0 to disable inlining.
-        outlooks = gpd.read_postgis(
+        outlooks = gpd.read_postgis(  # type: ignore
             sql_helper("""
         with data as (
             select o.day, o.geom, o.cycle, o.category, o.issue, o.expire,
@@ -137,7 +137,7 @@ def dowork(
             conn,
             params=params,
             geom_col="geom",
-        )  # type: ignore
+        )
     if domain.empty:
         return outlooks
     # Now we need to merge the domain into the outlooks
