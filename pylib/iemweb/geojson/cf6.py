@@ -5,6 +5,8 @@ Return to `API Services </api/#json>`_
 Changelog
 ---------
 
+- 2026-12-03: An new metadata table was created to allow this service to emit
+  more of the NWS CF6 data.
 - 2024-08-15: Initial documentation release
 
 Example Usage
@@ -109,7 +111,7 @@ def get_data(conn, ts, fmt):
     avg_smph, max_smph, avg_drct, minutes_sunshine, possible_sunshine,
     cloud_ss, wxcodes, gust_smph, gust_drct
     from cf6_data c JOIN stations s on (c.station = s.id)
-    WHERE s.network = 'NWSCLI' and c.valid = :ts
+    WHERE s.network = 'NWSCF6' and c.valid = :ts
     """),
         {"ts": ts},
     )
