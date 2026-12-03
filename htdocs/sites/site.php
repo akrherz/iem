@@ -22,7 +22,8 @@ if (
     floatval($_GET["lat"]) != -1 &&
     floatval($_GET["lon"]) != 0 &&
     floatval($_GET["lon"]) != 1 &&
-    floatval($_GET["lon"]) != -1
+    floatval($_GET["lon"]) != -1 &&
+    isset($_SERVER["HTTP_REFERER"])
 ) {
     $client_ip = getClientIp();
     // Log the request so to effectively do some DOS protection.

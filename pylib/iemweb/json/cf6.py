@@ -10,6 +10,8 @@ This service emits atomic parsed data from the NWS CF6 product.
 Changelog
 ---------
 
+- 2026-12-03: A new metadata table was created to allow this service to emit
+  more NWS CF6 data.
 - 2024-08-14: Documentation update
 
 Example Requests
@@ -102,7 +104,7 @@ def get_data(conn, station, year, fmt):
         avg_smph, max_smph, avg_drct, minutes_sunshine, possible_sunshine,
         cloud_ss, wxcodes, gust_smph, gust_drct
         from cf6_data c JOIN stations s on (c.station = s.id)
-        WHERE s.network = 'NWSCLI' and c.station = :station
+        WHERE s.network = 'NWSCF6' and c.station = :station
         and c.valid >= :sts and c.valid <= :ets
         ORDER by c.valid ASC
     """),

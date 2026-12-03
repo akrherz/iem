@@ -7,7 +7,7 @@ require_once "../../include/forms.php";
 require_once "../../include/network.php";
 require_once "../../include/mlib.php";
 
-$nt = new NetworkTable("NWSCLI");
+$nt = new NetworkTable("NWSCF6");
 
 $station = strtoupper(get_str404("station", 'KDSM'));
 $year = get_int404("year", date("Y"));
@@ -43,7 +43,7 @@ if ($opt === "bystation") {
     $arr = $json['features'];
 }
 $generated_at = $json['generated_at'];
-$prettyurl = str_replace($INTERNAL_BASEURL, $EXTERNAL_BASEURL, $uri);
+$prettyurl = str_replace(IEMConfig::INTERNAL_BASEURL, IEMConfig::EXTERNAL_BASEURL, $uri);
 
 $table = <<<EOM
 <h3>{$title}</h3>
@@ -148,7 +148,7 @@ foreach ($arr as $entry) {
 }
 $table .= "</tbody></table>";
 
-$sselect = networkSelect("NWSCLI", $station);
+$sselect = networkSelect("NWSCF6", $station);
 
 $t = new MyView();
 $t->iemselect2 = TRUE;

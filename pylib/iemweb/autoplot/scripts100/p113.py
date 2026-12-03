@@ -99,7 +99,9 @@ def do_year_overlay(
             order by day ASC"""
             ),
             conn,
-            parse_dates="day",
+            parse_dates=[
+                "day",
+            ],
             params={"station": ctx.station, "sts": sts, "ets": ets},
         )
     if obs.empty:
@@ -108,7 +110,7 @@ def do_year_overlay(
     if crosses_jan1:
         obs.loc[obs["day"] >= ctx.eday, "day"] = obs.loc[
             obs["day"] >= ctx.eday, "day"
-        ].map(lambda x: x.replace(year=1999))
+        ].map(lambda x: x.replace(year=1999))  # type: ignore
     lbl = f"{year}-{year + 1}" if crosses_jan1 else f"{year}"
     if plotvar == "precip":
         ax.bar(
@@ -122,7 +124,7 @@ def do_year_overlay(
         )
     elif plotvar == "range":
         ax.scatter(
-            obs["day"].values,
+            obs["day"].to_numpy(),
             obs["high"] - obs["low"],
             color=color,
             alpha=1,
@@ -132,7 +134,7 @@ def do_year_overlay(
         )
     elif plotvar in ["maxmin", "means"]:
         ax.bar(
-            obs["day"].values,
+            obs["day"].to_numpy(),
             obs["high"] - obs["low"],
             bottom=obs["low"],
             color=color,
@@ -166,7 +168,7 @@ def do_year_overlay(
                 ys.append(row[col])
     if xs:
         ax.scatter(
-            xs,
+            xs,  # type: ignore
             ys,
             facecolor=color,
             edgecolor="yellow",
@@ -199,7 +201,7 @@ def generate_plot(ctx: Params, df: pd.DataFrame, bs: date, be: date) -> Figure:
         df = pd.concat([dfnew, df.loc[: pd.Timestamp(ctx.sday)]])
         ctx.sday = ctx.sday.replace(year=1999)
 
-    x = df.index.date
+    x = df.index.date  # type: ignore
     if plotvar == "range":
         ax.fill_between(
             x,
@@ -320,7 +322,8 @@ def plotter(ctx: Params):
         "Daryl Herzmann akrherz@iastate.edu 515.294.5978\n"
     )
     query = Schema(station=station, syear=bs.year, eyear=be.year + 1)
-    climo = climodat_stclimo_run(query)
+    with get_sqlalchemy_conn("coop") as conn:
+        climo = climodat_stclimo_run(query, conn)
     df = pd.DataFrame(climo["climatology"])
     if df.empty:
         raise NoDataFound("Climatology was not found.")

@@ -6,7 +6,7 @@ some mucking with the database to improve coverage.
 
 """
 
-from pyiem.database import sql_helper, with_sqlalchemy_conn
+from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.network import Table as NetworkTable
 from pyiem.util import logger
 from sqlalchemy.engine import Connection
@@ -14,8 +14,7 @@ from sqlalchemy.engine import Connection
 LOG = logger()
 
 
-@with_sqlalchemy_conn("isuag")
-def create_realtime_isuag(conn: Connection | None = None) -> None:
+def create_realtime_isuag(conn: Connection) -> None:
     """Create the realtime table if needed."""
     nt = NetworkTable("ISUSM")
     for sid in nt.sts:
@@ -47,8 +46,7 @@ def create_realtime_isuag(conn: Connection | None = None) -> None:
     conn.commit()
 
 
-@with_sqlalchemy_conn("iem")
-def create_iemaccess_isuag(conn: Connection | None = None) -> None:
+def create_iemaccess_isuag(conn: Connection) -> None:
     """Create the realtime table if needed."""
     nt = NetworkTable("ISUSM")
     for sid in nt.sts:
@@ -64,8 +62,7 @@ def create_iemaccess_isuag(conn: Connection | None = None) -> None:
     conn.commit()
 
 
-@with_sqlalchemy_conn("id3b")
-def ldm_product_log(conn: Connection | None = None) -> None:
+def ldm_product_log(conn: Connection) -> None:
     """Update these to the future."""
     conn.execute(
         sql_helper("""
@@ -81,8 +78,7 @@ def ldm_product_log(conn: Connection | None = None) -> None:
     conn.commit()
 
 
-@with_sqlalchemy_conn("radar")
-def nexrad_attributes(conn: Connection | None = None) -> None:
+def nexrad_attributes(conn: Connection) -> None:
     """Update these to be current."""
     res = conn.execute(
         sql_helper("update nexrad_attributes SET valid = now()")
@@ -93,10 +89,14 @@ def nexrad_attributes(conn: Connection | None = None) -> None:
 
 def main():
     """Go Main."""
-    ldm_product_log()
-    nexrad_attributes()
-    create_realtime_isuag()
-    create_iemaccess_isuag()
+    with get_sqlalchemy_conn("id3b") as conn:
+        ldm_product_log(conn)
+    with get_sqlalchemy_conn("radar") as conn:
+        nexrad_attributes(conn)
+    with get_sqlalchemy_conn("isuag") as conn:
+        create_realtime_isuag(conn)
+    with get_sqlalchemy_conn("iem") as conn:
+        create_iemaccess_isuag(conn)
 
 
 if __name__ == "__main__":

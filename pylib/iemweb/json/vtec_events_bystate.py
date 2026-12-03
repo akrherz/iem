@@ -182,7 +182,7 @@ def application(environ, start_response):
         bio = StringIO()
         pd.DataFrame(res["events"]).to_csv(bio, index=False)
         start_response("200 OK", headers)
-        return bio.getvalue().encode("utf-8")
+        return bio.getvalue()
 
     payload = json.dumps(res)
     start_response("200 OK", [("Content-type", "application/json")])

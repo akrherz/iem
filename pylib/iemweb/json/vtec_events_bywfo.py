@@ -192,7 +192,7 @@ def application(environ, start_response):
         bio = BytesIO()
         df.to_excel(bio, index=False)
         start_response("200 OK", headers)
-        return [bio.getvalue()]
+        return bio.getvalue()
     if query.fmt == "csv":
         fn = f"vtec_{query.wfo}_{start:%Y%m%d%H%M}_{end:%Y%m%d%H%M}.csv"
         headers = [
@@ -202,10 +202,10 @@ def application(environ, start_response):
         bio = StringIO()
         df.to_csv(bio, index=False)
         start_response("200 OK", headers)
-        return [bio.getvalue().encode("utf-8")]
+        return bio.getvalue()
 
     res = as_json(df)
 
     headers = [("Content-type", "application/json")]
     start_response("200 OK", headers)
-    return res.encode("ascii")
+    return res

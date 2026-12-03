@@ -26,7 +26,7 @@ from datetime import datetime
 from typing import Annotated
 
 from pydantic import Field
-from pyiem.database import sql_helper, with_sqlalchemy_conn
+from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.web.fields import CALLBACK_FIELD
 from pyiem.webutil import CGIModel, iemapp
 from sqlalchemy.engine import Connection
@@ -47,8 +47,7 @@ class Schema(CGIModel):
     syear: Annotated[int, Field(description="Start Year")] = 1800
 
 
-@with_sqlalchemy_conn("coop")
-def run(query: Schema, conn: Connection | None = None) -> dict:
+def run(query: Schema, conn: Connection) -> dict:
     """Generate the data. Note, we have API users of this..."""
     res = conn.execute(
         sql_helper("""
@@ -118,26 +117,26 @@ def run(query: Schema, conn: Connection | None = None) -> dict:
     )
     for row in res.mappings():
         data["climatology"].append(
-            dict(
-                month=int(row["sday"][:2]),
-                day=int(row["sday"][2:]),
-                years=row["cnt"],
-                avg_high=None if row["h"] is None else float(row["h"]),
-                max_high=row["xh_high"],
-                max_high_years=row["xh_years"],
-                min_high=row["nh_high"],
-                min_high_years=row["nh_years"],
-                avg_low=None if row["l"] is None else float(row["l"]),
-                max_low=row["xl_low"],
-                max_low_years=row["xl_years"],
-                min_low=row["nl_low"],
-                min_low_years=row["nl_years"],
-                avg_precip=None if row["p"] is None else float(row["p"]),
-                max_precip=row["precip"],
-                max_precip_years=row["mp_years"],
-                max_range=row["max_range"],
-                min_range=row["min_range"],
-            )
+            {
+                "month": int(row["sday"][:2]),
+                "day": int(row["sday"][2:]),
+                "years": row["cnt"],
+                "avg_high": None if row["h"] is None else float(row["h"]),
+                "max_high": row["xh_high"],
+                "max_high_years": row["xh_years"],
+                "min_high": row["nh_high"],
+                "min_high_years": row["nh_years"],
+                "avg_low": None if row["l"] is None else float(row["l"]),
+                "max_low": row["xl_low"],
+                "max_low_years": row["xl_years"],
+                "min_low": row["nl_low"],
+                "min_low_years": row["nl_years"],
+                "avg_precip": None if row["p"] is None else float(row["p"]),
+                "max_precip": row["precip"],
+                "max_precip_years": row["mp_years"],
+                "max_range": row["max_range"],
+                "min_range": row["min_range"],
+            }
         )
     return data
 
@@ -158,7 +157,7 @@ def get_key(environ):
 def application(environ, start_response):
     """Answer request."""
     query: Schema = environ["_cgimodel_schema"]
-
-    payload = json.dumps(run(query))
+    with get_sqlalchemy_conn("coop") as conn:
+        payload = json.dumps(run(query, conn))
     start_response("200 OK", [("Content-type", "application/json")])
     return payload
