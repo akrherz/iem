@@ -214,11 +214,11 @@ def process(fn: str, valid: datetime):
         if val is not None:
             iem.data["drct"] = val
 
-        val = sanity_check(smps[recnum], -1, 200)
+        val = sanity_check(smps[recnum], -1, 100)  # mps
         if val is not None:
             iem.data["sknt"] = convert_value(val, "meter / second", "knot")
 
-        val = sanity_check(gmps[recnum], -1, 200)
+        val = sanity_check(gmps[recnum], -1, 100)  # mps
         if val is not None:
             iem.data["gust"] = convert_value(val, "meter / second", "knot")
         pres = sanity_check(pressure[recnum], 0, 1000000)

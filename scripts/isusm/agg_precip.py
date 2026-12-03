@@ -106,10 +106,12 @@ def main():
             continue
         # Update the pday total
         pday = df["pcounter"].sum()
+        if pday > 15:  # arb
+            pday = None
         LOG.info("Updating pday %s %s %s", station, date, pday)
         cursor2 = pgconn.cursor()
         cursor2.execute(
-            f"UPDATE summary_{date.year} SET pday = %s WHERE iemid = %s and "
+            f"UPDATE summary_{date.year} SET pday = %s WHERE iemid = %s and "  # type: ignore
             "day = %s",
             (pday, iemid, date),
         )

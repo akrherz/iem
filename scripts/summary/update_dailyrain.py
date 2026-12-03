@@ -47,7 +47,8 @@ def main(conn: Connection) -> None:
          )
         UPDATE {table} s
         SET pday =
-        case when a.pday < 0.009 and a.pday > 0 then :tv else a.pday end
+        case when a.pday < 0.009 and a.pday > 0 then :tv else
+            least(a.pday, 50) end
         FROM agg2 a
         WHERE s.iemid = a.iemid and s.day = a.d and
         (s.pday is null or s.pday != a.pday)

@@ -150,18 +150,6 @@ jobs:
         sudo service apache2 restart
         sudo systemctl status apache2.service -l
 
-    - name: Run IEM Production checks
-      if: ${{ matrix.WITH_IEMWS == 'YES' }}
-      run: |
-        git clone --depth 1 https://github.com/akrherz/iem-production-checks.git .ipc
-        SERVICE=http://mesonet.agron.iastate.edu pytest -n 4 -o parametrize_long_str_id_strategy=legacy .ipc/tests/test_*.py
-
-    - name: Run mod_wsgi smoke test
-      run: pytest -n 4 -o parametrize_long_str_id_strategy=legacy tests/test_mod_wsgi.py
-
-    - name: Test PHP webscripts
-      run: pytest -n 4 -o parametrize_long_str_id_strategy=legacy tests/test_php.py
-
     # - name: Setup upterm session
     #  if: ${{ matrix.WITH_TEST_DATA == 'test_data' }}
     #  uses: owenthereal/action-upterm@v1
@@ -181,6 +169,20 @@ jobs:
       with:
         files: coverage.xml
         fail_ci_if_error: true
+
+    # Run these tests later so they don't pollute the memcache and cause
+    # coverage flapping
+    - name: Run IEM Production checks
+      if: ${{ matrix.WITH_IEMWS == 'YES' }}
+      run: |
+        git clone --depth 1 https://github.com/akrherz/iem-production-checks.git .ipc
+        SERVICE=http://mesonet.agron.iastate.edu pytest -n 4 -o parametrize_long_str_id_strategy=legacy .ipc/tests/test_*.py
+
+    - name: Run mod_wsgi smoke test
+      run: pytest -n 4 -o parametrize_long_str_id_strategy=legacy tests/test_mod_wsgi.py
+
+    - name: Test PHP webscripts
+      run: pytest -n 4 -o parametrize_long_str_id_strategy=legacy tests/test_php.py
 
     - name: View Apache Logs
       if: ${{ failure() }}

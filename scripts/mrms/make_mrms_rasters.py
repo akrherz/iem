@@ -120,7 +120,7 @@ def doit(gts: datetime, hr: int):
                 "%s MISSING %s\n  %s\n",
                 hr,
                 now.strftime("%Y-%m-%dT%H:%MZ"),
-                gribfn,
+                mproduct,
             )
             MISSED_FILES.append(gribfn)
             return
