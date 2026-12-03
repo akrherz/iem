@@ -117,26 +117,26 @@ def run(query: Schema, conn: Connection) -> dict:
     )
     for row in res.mappings():
         data["climatology"].append(
-            dict(
-                month=int(row["sday"][:2]),
-                day=int(row["sday"][2:]),
-                years=row["cnt"],
-                avg_high=None if row["h"] is None else float(row["h"]),
-                max_high=row["xh_high"],
-                max_high_years=row["xh_years"],
-                min_high=row["nh_high"],
-                min_high_years=row["nh_years"],
-                avg_low=None if row["l"] is None else float(row["l"]),
-                max_low=row["xl_low"],
-                max_low_years=row["xl_years"],
-                min_low=row["nl_low"],
-                min_low_years=row["nl_years"],
-                avg_precip=None if row["p"] is None else float(row["p"]),
-                max_precip=row["precip"],
-                max_precip_years=row["mp_years"],
-                max_range=row["max_range"],
-                min_range=row["min_range"],
-            )
+            {
+                "month": int(row["sday"][:2]),
+                "day": int(row["sday"][2:]),
+                "years": row["cnt"],
+                "avg_high": None if row["h"] is None else float(row["h"]),
+                "max_high": row["xh_high"],
+                "max_high_years": row["xh_years"],
+                "min_high": row["nh_high"],
+                "min_high_years": row["nh_years"],
+                "avg_low": None if row["l"] is None else float(row["l"]),
+                "max_low": row["xl_low"],
+                "max_low_years": row["xl_years"],
+                "min_low": row["nl_low"],
+                "min_low_years": row["nl_years"],
+                "avg_precip": None if row["p"] is None else float(row["p"]),
+                "max_precip": row["precip"],
+                "max_precip_years": row["mp_years"],
+                "max_range": row["max_range"],
+                "min_range": row["min_range"],
+            }
         )
     return data
 
