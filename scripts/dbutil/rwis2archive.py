@@ -188,6 +188,8 @@ def do_ob_work(iconn, rconn, first_updated, last_updated):
         if row["chunk_key"] in dbhas:
             dupes += 1
             continue
+        # Prevent dups in source
+        dbhas.append(row["chunk_key"])
         # While updating alldata works, it is very slow, so we do this
         table = f"t{utc_valid.year}"
         rconn.execute(
