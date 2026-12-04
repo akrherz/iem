@@ -9,7 +9,7 @@ to graph at least two years worth of data to make this plot type work.
 """
 
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Any
 
 import numpy as np
 import pandas as pd
@@ -73,7 +73,9 @@ def plotter(ctx: Params):
     if syear == eyear:
         syear = eyear - 1
     ltype = ctx.ltype
-    params = {"wfo": station if len(station) == 3 else station[1:]}
+    params: dict[str, Any] = {
+        "wfo": station if len(station) == 3 else station[1:]
+    }
     wfo_limiter = " and wfo = :wfo "
     if station == "_ALL":
         wfo_limiter = ""
@@ -122,11 +124,14 @@ def plotter(ctx: Params):
             label = f"{label[:90]}..."
         title += f"\n{label}"
     (fig, ax) = figure_axes(title=title, apctx=ctx)
+    dyear = None
     # Do syear as left side
     for year in range(syear, eyear):
         dyear = df[df["yr"] == year].sort_values(by=["rank"], ascending=True)
         if not dyear.empty:
             break
+    if dyear is None:
+        raise NoDataFound("No data found after searching through years")
     i = 1
     ylabels = []
     leftsrcs = []
@@ -177,7 +182,7 @@ def plotter(ctx: Params):
     ax2.set_yticklabels([f"{i + 1} {s}" for i, s in enumerate(y2labels)])
     ax2.set_ylim(0.5, 20.5)
 
-    pos = [0.2, 0.13, 0.6, 0.75]
+    pos = (0.2, 0.13, 0.6, 0.75)
     ax.set_position(pos)
     ax2.set_position(pos)
     ax.set_xticks(range(df["yr"].min(), df["yr"].max(), 2))

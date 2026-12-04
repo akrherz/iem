@@ -114,7 +114,7 @@ def plotter(ctx: Params):
     fcols = ["%sfreq" % (s,) for s in thresholds]
     mindate = None
     for doy, row in df.iterrows():
-        if doy % 2 != 0:
+        if doy % 2 != 0:  # type: ignore
             continue
         if row[fcols[3]] < 100 and mindate is None:
             mindate = row["dates"] - timedelta(days=5)
@@ -137,7 +137,7 @@ def plotter(ctx: Params):
     (fig, ax) = figure_axes(title=title, subtitle=subtitle, apctx=ctx)
     for base in thresholds:
         ax.plot(
-            df["dates"].values,
+            df["dates"].to_numpy(),
             df[f"{base}freq"],
             label=f"{base}",
             lw=2,
@@ -148,5 +148,4 @@ def plotter(ctx: Params):
     ax.xaxis.set_major_locator(mdates.DayLocator([1, 7, 14, 21]))
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%-d\n%b"))
     ax.grid(True)
-    df = df.reset_index()
-    return fig, df, res
+    return fig, df.reset_index(), res
