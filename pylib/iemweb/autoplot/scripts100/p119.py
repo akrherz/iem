@@ -131,13 +131,13 @@ def plotter(ctx: Params):
             )
             if df2.empty:
                 raise NoDataFound("No Data Found.")
-            if por[0] is None:
-                por[0] = df2["winter"].min()
-                por[1] = df2["winter"].max()
             # Require quorum
             df2 = df2[df2["count"] > quorum]
             if df2.empty:
                 raise NoDataFound("No Data Found after applying quorum check.")
+            if por[0] is None:
+                por[0] = df2["winter"].min()
+                por[1] = df2["winter"].max()
             df2["doy"] = np.nan
             for idx, row in df2.iterrows():
                 if row["date"].year in [2099, 1800]:

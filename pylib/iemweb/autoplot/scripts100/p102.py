@@ -70,8 +70,8 @@ def plotter(ctx: Params):
     station = ctx.station[:4]
     syear = ctx.year
     eyear = ctx.eyear
-    if syear == eyear:
-        syear = eyear - 1
+    # Ensure syear is before eyear
+    syear = min(syear, eyear - 1)
     ltype = ctx.ltype
     params: dict[str, Any] = {
         "wfo": station if len(station) == 3 else station[1:]
@@ -124,19 +124,16 @@ def plotter(ctx: Params):
             label = f"{label[:90]}..."
         title += f"\n{label}"
     (fig, ax) = figure_axes(title=title, apctx=ctx)
-    dyear = None
-    # Do syear as left side
-    for year in range(syear, eyear + 1):
-        dyear = df[df["yr"] == year].sort_values(by=["rank"], ascending=True)
-        if not dyear.empty:
-            break
-    if dyear is None or dyear.empty:
-        raise NoDataFound("No data found after searching through years")
+
+    first_year = df["yr"].min()
+    dfyear = df[df["yr"] == first_year].sort_values(
+        by=["rank"], ascending=True
+    )
     i = 1
     ylabels = []
     leftsrcs = []
     usedline = 0
-    for _, row in dyear.iterrows():
+    for _, row in dfyear.iterrows():
         src = row["src"]
         leftsrcs.append(src)
         ylabels.append(f"{src} ({row['count']:.0f})")
@@ -155,13 +152,15 @@ def plotter(ctx: Params):
     ax.set_yticks(range(1, len(ylabels) + 1))
     ax.set_yticklabels([f"{s} {i + 1}" for i, s in enumerate(ylabels)])
     ax.set_ylim(0.5, 20.5)
+    fig.text(0.15, 0.88, f"{first_year} Ranks", fontsize=14, ha="center")
 
     ax2 = ax.twinx()
     # Do last year as right side
-    dyear = df[df["yr"] == eyear].sort_values(by=["rank"], ascending=True)
+    last_year = df["yr"].max()
+    dfyear = df[df["yr"] == last_year].sort_values(by=["rank"], ascending=True)
     i = 0
     y2labels = []
-    for _, row in dyear.iterrows():
+    for _, row in dfyear.iterrows():
         i += 1
         if i > 20:
             break
@@ -181,6 +180,7 @@ def plotter(ctx: Params):
     ax2.set_yticks(range(1, len(y2labels) + 1))
     ax2.set_yticklabels([f"{i + 1} {s}" for i, s in enumerate(y2labels)])
     ax2.set_ylim(0.5, 20.5)
+    fig.text(0.85, 0.88, f"{last_year} Ranks", fontsize=14, ha="center")
 
     pos = (0.2, 0.13, 0.6, 0.75)
     ax.set_position(pos)
@@ -189,8 +189,5 @@ def plotter(ctx: Params):
     for tick in ax.get_xticklabels():
         tick.set_rotation(90)
     ax.grid()
-
-    fig.text(0.15, 0.88, f"{syear}", fontsize=14, ha="center")
-    fig.text(0.85, 0.88, f"{eyear}", fontsize=14, ha="center")
 
     return fig, df
