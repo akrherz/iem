@@ -149,20 +149,20 @@ def plotter(ctx: Params):
     multiplier = 1000.0 if varname == "mixing_ratio" else 10.0
 
     ax[0].fill_between(
-        df2[varname, "min"].index.values,
-        df2[varname, "min"].values * multiplier,
-        df2[varname, "max"].values * multiplier,
+        df2[varname, "min"].index.to_numpy(),
+        df2[varname, "min"].to_numpy() * multiplier,
+        df2[varname, "max"].to_numpy() * multiplier,
         color="gray",
     )
 
     ax[0].plot(
-        df2[varname, "mean"].index.values,
-        df2[varname, "mean"].values * multiplier,
+        df2[varname, "mean"].index.to_numpy(),
+        df2[varname, "mean"].to_numpy() * multiplier,
         label="Climatology",
     )
     ax[0].plot(
-        df3[varname, ctx.agg].index.values,
-        df3[varname, ctx.agg].values * multiplier,
+        df3[varname, ctx.agg].index.to_numpy(),
+        df3[varname, ctx.agg].to_numpy() * multiplier,
         color="r",
         label=f"{year}",
     )
@@ -183,8 +183,8 @@ def plotter(ctx: Params):
     cabove = "b" if varname == "mixing_ratio" else "r"
     cbelow = "r" if cabove == "b" else "b"
     rects = ax[1].bar(
-        df3[varname, "diff"].index.values,
-        df3[varname, "diff"].values * multiplier,
+        df3[varname, "diff"].index.to_numpy(),
+        df3[varname, "diff"].to_numpy() * multiplier,
         facecolor=cabove,
         edgecolor=cabove,
     )

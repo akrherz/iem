@@ -8,7 +8,7 @@ year. ie 1 July 2023 - 30 Jun 2024 plots as 2023.</p>
 """
 
 from datetime import date, timedelta
-from typing import Annotated
+from typing import Annotated, Any
 
 import pandas as pd
 from pyiem.database import get_sqlalchemy_conn, sql_helper
@@ -40,7 +40,7 @@ class Params(AutoplotParams):
     var: Annotated[str, SelectArg(label="Which Metric", options=PDICT)] = (
         "high_above"
     )
-    threshold: Annotated[int, IntArg(label="Threshold (F)")] = 32
+    threshold: Annotated[int, IntArg(label="Threshold (°F)")] = 32
     split: Annotated[
         str, SelectArg(options=PDICT2, label="Where to split the year?")
     ] = "jan1"
@@ -66,7 +66,7 @@ def get_highcharts(ctx: Params) -> dict:
     get_data(ctx)
     df = ctx["df"]
 
-    j = {}
+    j: dict[str, Any] = {}
     j["tooltip"] = {
         "shared": True,
         "headerFormat": (
@@ -224,7 +224,7 @@ def plotter(ctx: Params):
     title = f"{ctx.sname}\n{PDICT[varname]} {threshold:.0f}°F"
 
     (fig, ax) = figure_axes(title=title, apctx=ctx)
-    ax.set_position([0.1, 0.1, 0.7, 0.8])
+    ax.set_position((0.1, 0.1, 0.7, 0.8))
     for _season, gdf in obs.groupby("season"):
         ax.plot(
             gdf["doy"],

@@ -66,6 +66,7 @@ def plotter(ctx: Params):
     df.index.name = "doy"
 
     for base in thresholds:
+        df[f"{base}freq"] = pd.NA
         # Query Last doy for each year in archive
         with get_sqlalchemy_conn("coop") as conn:
             df2 = pd.read_sql(
@@ -83,10 +84,10 @@ def plotter(ctx: Params):
         for _, row in df2.iterrows():
             if row["doy"] == 0:
                 continue
-            df.loc[0 : row["doy"], "%scnts" % (base,)] += 1
-        df["%sfreq" % (base,)] = (
-            df["%scnts" % (base,)] / len(df2.index) * 100.0
-        )
+            df.loc[0 : row["doy"], f"{base}cnts"] += 1
+        if df2.empty:
+            continue
+        df[f"{base}freq"] = df[f"{base}cnts"] / len(df2.index) * 100.0
 
     bs = ctx["_nt"].sts[station]["archive_begin"]
     if bs is None:
@@ -111,10 +112,10 @@ def plotter(ctx: Params):
         thresholds[2] + 1,
         thresholds[3] + 1,
     )
-    fcols = ["%sfreq" % (s,) for s in thresholds]
+    fcols = [f"{s}freq" for s in thresholds]
     mindate = None
     for doy, row in df.iterrows():
-        if doy % 2 != 0:
+        if doy % 2 != 0 or pd.isna(row[fcols[3]]):  # type: ignore
             continue
         if row[fcols[3]] < 100 and mindate is None:
             mindate = row["dates"] - timedelta(days=5)
@@ -136,17 +137,18 @@ def plotter(ctx: Params):
     )
     (fig, ax) = figure_axes(title=title, subtitle=subtitle, apctx=ctx)
     for base in thresholds:
-        ax.plot(
-            df["dates"].values,
-            df[f"{base}freq"],
-            label=f"{base}",
-            lw=2,
-        )
+        yvals = df[f"{base}freq"].to_numpy()
+        if not pd.isna(yvals).all():
+            ax.plot(
+                df["dates"].to_numpy(),
+                yvals,
+                label=f"{base}",
+                lw=2,
+            )
 
     ax.legend(loc="best")
     ax.set_xlim(mindate)
     ax.xaxis.set_major_locator(mdates.DayLocator([1, 7, 14, 21]))
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%-d\n%b"))
     ax.grid(True)
-    df = df.reset_index()
-    return fig, df, res
+    return fig, df.reset_index(), res

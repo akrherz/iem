@@ -83,7 +83,7 @@ def plotter(ctx: Params):
     (fig, ax) = figure_axes(
         title=(
             f"{ctx.sname} "
-            f"({df['date'].min():%Y-%m-%d}-{df['date'].max():%Y-%m-%d})"
+            f"({df['date'].min():%Y-%m-%d} to {df['date'].max():%Y-%m-%d})"
         ),
         subtitle=("Temperature Frequency During Precipitation by Week"),
         apctx=ctx,

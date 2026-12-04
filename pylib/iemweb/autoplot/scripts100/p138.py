@@ -57,8 +57,8 @@ def plotter(ctx: Params):
         )
     if df.empty:
         raise NoDataFound("No Data Found.")
-    sknt = munits("knot") * df["sknt"].values
-    drct = munits("degree") * df["drct"].values
+    sknt = munits("knot") * df["sknt"].to_numpy()
+    drct = munits("degree") * df["drct"].to_numpy()
     df["u"], df["v"] = [
         x.to(munits("meter / second")).m for x in wind_components(sknt, drct)
     ]
@@ -83,7 +83,7 @@ def plotter(ctx: Params):
         "Monthly Average Wind Speed and Vector Average Direction"
     )
     (fig, ax) = figure_axes(apctx=ctx, title=title)
-    ax.barh(grp.index.values, grp[f"sped_{units}"].values, align="center")
+    ax.barh(grp.index.values, grp[f"sped_{units}"].to_numpy(), align="center")
     ax.set_xlabel(f"Average Wind Speed [{UNITS[units]}]")
     ax.set_yticks(range(1, 13))
     ax.set_yticklabels(calendar.month_abbr[1:])
@@ -92,7 +92,7 @@ def plotter(ctx: Params):
     for mon, row in grp.iterrows():
         ax.text(
             maxval * 1.1,
-            mon,
+            mon,  # type: ignore
             drct2text(row["drct"]),
             ha="center",
             va="center",
@@ -101,7 +101,7 @@ def plotter(ctx: Params):
         val = row[f"sped_{units}"]
         ax.text(
             val * 0.98,
-            mon,
+            mon,  # type: ignore
             f"{val:.1f}",
             ha="right",
             va="center",

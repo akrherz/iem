@@ -181,7 +181,7 @@ def plotter(ctx: Params):
     (fig, ax) = figure_axes(
         title=ctx["title"], subtitle=ctx["subtitle"], apctx=ctx
     )
-    ax.set_position([0.1, 0.2, 0.8, 0.7])
+    ax.set_position((0.1, 0.2, 0.8, 0.7))
     df = ctx["df"]
 
     ax.bar(

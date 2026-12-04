@@ -24,7 +24,7 @@ from typing import Annotated, Any
 import matplotlib.dates as mdates
 import numpy as np
 import pandas as pd
-from pyiem.database import get_sqlalchemy_conn
+from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.exceptions import NoDataFound
 from pyiem.plot import figure_axes, get_cmap
 
@@ -34,6 +34,8 @@ from iemweb.autoplot.params import AutoplotParams
 
 PDICT = {
     "era5land_soilt4_avg": "ERA5Land 0-7cm Avg Soil Temp",
+    "era5land_soilt4_max": "ERA5Land 0-7cm Daily Max Soil Temp",
+    "era5land_soilt4_min": "ERA5Land 0-7cm Daily Min Soil Temp",
     "low": "Low Temperature",
     "high": "High Temperature",
 }
@@ -53,10 +55,10 @@ class Params(AutoplotParams):
     var: Annotated[
         str, SelectArg(options=PDICT, label="Select variable to summarize:")
     ] = "low"
-    t1: Annotated[int, IntArg(label="First Threshold (F)")] = 32
-    t2: Annotated[int, IntArg(label="Second Threshold (F)")] = 28
-    t3: Annotated[int, IntArg(label="Third Threshold (F)")] = 26
-    t4: Annotated[int, IntArg(label="Fourth Threshold (F)")] = 22
+    t1: Annotated[int, IntArg(label="First Threshold (°F)")] = 32
+    t2: Annotated[int, IntArg(label="Second Threshold (°F)")] = 28
+    t3: Annotated[int, IntArg(label="Third Threshold (°F)")] = 26
+    t4: Annotated[int, IntArg(label="Fourth Threshold (°F)")] = 22
 
 
 def get_description() -> PlotDescription:
@@ -70,9 +72,6 @@ def plotter(ctx: Params):
     """Go"""
     opt = ctx.opt
     station = ctx.station
-    bs = ctx["_nt"].sts[station]["archive_begin"]
-    if bs is None:
-        raise NoDataFound("Unknown metadata")
     thresholds = [ctx.t1, ctx.t2, ctx.t3, ctx.t4]
     # Ensure that thresholds are unique
     if len(thresholds) != len(set(thresholds)):
@@ -91,8 +90,8 @@ def plotter(ctx: Params):
     )
     df.index.name = "doy"
 
-    mindates = [None, None, None, None]
-    maxdates = [None, None, None, None]
+    mindates: list[datetime | None] = [None, None, None, None]
+    maxdates: list[datetime | None] = [None, None, None, None]
     comp = "<=" if opt == "first_below" else ">="
     months = [8, 9, 10, 11, 12]
     quorum = 150
@@ -100,35 +99,50 @@ def plotter(ctx: Params):
         months = [8, 9, 10, 11, 12, 1, 2, 3, 4, 5]
         quorum = 300
     sent = "2099-01-01" if opt == "first_below" else "1800-01-01"
+    vname = ctx.var
+    if vname == "era5land_soilt4_avg":
+        vname = "(era5land_soilt4_max + era5land_soilt4_min) / 2"
+    por: list[datetime | None] = [None, None]
     with get_sqlalchemy_conn("coop") as conn:
         for i, base in enumerate(thresholds):
             # Find first dates by winter season
             df2 = pd.read_sql(
-                f"""
+                sql_helper(
+                    """
                 select
                 case when month > 7 then year + 1 else year end as winter,
-                {"min" if opt == "first_below" else "max"}(
-                case when {ctx.var} {comp}
-                %s then day else '{sent}'::date end) as date,
+                {oper}(
+                case when {vname} {comp}
+                :base then day else '{sent}'::date end) as date,
                 count(*) from alldata
-                WHERE station = %s and month = ANY(%s)
+                WHERE station = :station and month = ANY(:months) and
+                {vname} is not null
                 GROUP by winter
             """,
+                    oper="min" if opt == "first_below" else "max",
+                    vname=vname,
+                    comp=comp,
+                    sent=sent,
+                ),
                 conn,
-                params=(base, station, months),
+                params={"base": base, "station": station, "months": months},
                 index_col=None,
+                parse_dates=["date"],
             )
             if df2.empty:
                 raise NoDataFound("No Data Found.")
             # Require quorum
             df2 = df2[df2["count"] > quorum]
             if df2.empty:
-                raise NoDataFound("No Data Found.")
+                raise NoDataFound("No Data Found after applying quorum check.")
+            if por[0] is None:
+                por[0] = df2["winter"].min()
+                por[1] = df2["winter"].max()
             df2["doy"] = np.nan
             for idx, row in df2.iterrows():
                 if row["date"].year in [2099, 1800]:
                     continue
-                jan1 = date(row["winter"] - 1, 1, 1)
+                jan1 = pd.Timestamp(row["winter"] - 1, 1, 1)
                 doy = (row["date"] - jan1).days
                 df2.at[idx, "doy"] = doy
                 df.loc[doy:sz, f"{base}cnts"] += 1
@@ -154,7 +168,7 @@ def plotter(ctx: Params):
     res = (
         "# IEM Climodat https://mesonet.agron.iastate.edu/climodat/\n"
         f"# Report Generated: {date.today():%d %b %Y}\n"
-        f"# Climate Record: {bs} -> {date.today()}\n"
+        f"# Climate Record: {por[0]} -> {por[1]}\n"
         f"# Site Information: {ctx.sname}\n"
         "# Contact: Daryl Herzmann akrherz@iastate.edu 515.294.5978\n"
         f"# {PDICT[ctx.var]} exceedence probabilities\n"
@@ -163,10 +177,10 @@ def plotter(ctx: Params):
         f"{comp}{thresholds[2]}  {comp}{thresholds[3]}\n"
     )
     fcols = [f"{s}freq" for s in thresholds]
-    mindate = None
-    maxdate = None
+    mindate: datetime | None = None
+    maxdate: datetime | None = None
     for doy, row in df.iterrows():
-        if doy % 2 != 0:
+        if doy % 2 != 0:  # type: ignore
             continue
         if row[fcols[3]] >= 100:
             if maxdate is None:
@@ -187,29 +201,23 @@ def plotter(ctx: Params):
     if maxdate is None:
         maxdate = datetime(2001, 6, 1)
 
-    byear = bs.year
-    if ctx.var == "era5land_soilt4_avg":
-        byear = max(1950, byear)
-    title = ("Frequency of %s\n%s %s (%s-%s)") % (
-        PDICT2[opt].replace("Temperature", PDICT[ctx.var]),
-        station,
-        ctx["_nt"].sts[station]["name"],
-        byear,
-        date.today().year,
+    title = "Frequency of " + PDICT2[opt].replace(
+        "Temperature", PDICT[ctx.var]
     )
-    (fig, ax) = figure_axes(title=title, apctx=ctx)
+    subtitle = f"{ctx['_sname']} ({por[0]}-{por[1]})"
+    (fig, ax) = figure_axes(title=title, subtitle=subtitle, apctx=ctx)
     # shrink the plot to make room for the table
-    ax.set_position([0.1, 0.1, 0.6, 0.8])
+    ax.set_position((0.1, 0.1, 0.6, 0.8))
     for base in thresholds:
         ax.plot(
-            df["dates"].values,
-            df[f"{base}freq"].values,
+            df["dates"].to_numpy(),
+            df[f"{base}freq"].to_numpy(),
             label=f"{base}",
             lw=2,
         )
 
     ax.legend(loc="best")
-    ax.set_xlim(mindate, maxdate)
+    ax.set_xlim(mdates.date2num(mindate), mdates.date2num(maxdate))
     days = (maxdate - mindate).days
     dl = [1] if days > 120 else [1, 7, 14, 21]
     ax.xaxis.set_major_locator(mdates.DayLocator(dl))
@@ -227,13 +235,15 @@ def plotter(ctx: Params):
     colors[:, -1] = 0.5
 
     # compute the dates for each threshold having 10 thru 90% frequency
-    for i, base in enumerate(thresholds):
-        if df[f"{base}freq"].min() == 0:
-            celltext[0][i] = mindates[i].strftime("%b %d\n%Y")
-            cellcolors[0][i] = colors[mindates[i].month - 1]
-        if df[f"{base}freq"].max() >= 100 and maxdates[i] is not None:
-            celltext[-1][i] = maxdates[i].strftime("%b %d\n%Y")
-            cellcolors[-1][i] = colors[maxdates[i].month - 1]
+    for i, (base, this_min_date, this_max_date) in enumerate(
+        zip(thresholds, mindates, maxdates, strict=True)
+    ):
+        if df[f"{base}freq"].min() == 0 and this_min_date is not None:
+            celltext[0][i] = this_min_date.strftime("%b %d\n%Y")
+            cellcolors[0][i] = colors[this_min_date.month - 1]
+        if df[f"{base}freq"].max() >= 100 and this_max_date is not None:
+            celltext[-1][i] = this_max_date.strftime("%b %d\n%Y")
+            cellcolors[-1][i] = colors[this_max_date.month - 1]
 
         for j, percent in enumerate(range(10, 100, 10), start=1):
             df2 = df[df[f"{base}freq"] >= percent]
@@ -255,7 +265,9 @@ def plotter(ctx: Params):
         celltext,
         cellColours=cellcolors,
         colLabels=[f"{t} °F" for t in thresholds],
-        rowLabels=["Min", *list(range(10, 100, 10)), "Max"],
+        rowLabels=[
+            str(_x) for _x in ["Min", *list(range(10, 100, 10)), "Max"]
+        ],
         loc="center",
     )
     # add some vertical padding to text in the table and keep the borders
