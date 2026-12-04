@@ -72,9 +72,6 @@ def plotter(ctx: Params):
     """Go"""
     opt = ctx.opt
     station = ctx.station
-    bs = ctx["_nt"].sts[station]["archive_begin"]
-    if bs is None:
-        raise NoDataFound("Unknown metadata")
     thresholds = [ctx.t1, ctx.t2, ctx.t3, ctx.t4]
     # Ensure that thresholds are unique
     if len(thresholds) != len(set(thresholds)):
@@ -105,6 +102,7 @@ def plotter(ctx: Params):
     vname = ctx.var
     if vname == "era5land_soilt4_avg":
         vname = "(era5land_soilt4_max + era5land_soilt4_min) / 2"
+    por: list[datetime | None] = [None, None]
     with get_sqlalchemy_conn("coop") as conn:
         for i, base in enumerate(thresholds):
             # Find first dates by winter season
@@ -117,7 +115,8 @@ def plotter(ctx: Params):
                 case when {vname} {comp}
                 :base then day else '{sent}'::date end) as date,
                 count(*) from alldata
-                WHERE station = :station and month = ANY(:months)
+                WHERE station = :station and month = ANY(:months) and
+                {vname} is not null
                 GROUP by winter
             """,
                     oper="min" if opt == "first_below" else "max",
@@ -132,10 +131,13 @@ def plotter(ctx: Params):
             )
             if df2.empty:
                 raise NoDataFound("No Data Found.")
+            if por[0] is None:
+                por[0] = df2["winter"].min()
+                por[1] = df2["winter"].max()
             # Require quorum
             df2 = df2[df2["count"] > quorum]
             if df2.empty:
-                raise NoDataFound("No Data Found.")
+                raise NoDataFound("No Data Found after applying quorum check.")
             df2["doy"] = np.nan
             for idx, row in df2.iterrows():
                 if row["date"].year in [2099, 1800]:
@@ -166,7 +168,7 @@ def plotter(ctx: Params):
     res = (
         "# IEM Climodat https://mesonet.agron.iastate.edu/climodat/\n"
         f"# Report Generated: {date.today():%d %b %Y}\n"
-        f"# Climate Record: {bs} -> {date.today()}\n"
+        f"# Climate Record: {por[0]} -> {por[1]}\n"
         f"# Site Information: {ctx.sname}\n"
         "# Contact: Daryl Herzmann akrherz@iastate.edu 515.294.5978\n"
         f"# {PDICT[ctx.var]} exceedence probabilities\n"
@@ -199,17 +201,11 @@ def plotter(ctx: Params):
     if maxdate is None:
         maxdate = datetime(2001, 6, 1)
 
-    byear = bs.year
-    if ctx.var == "era5land_soilt4_avg":
-        byear = max(1950, byear)
-    title = ("Frequency of %s\n%s %s (%s-%s)") % (
-        PDICT2[opt].replace("Temperature", PDICT[ctx.var]),
-        station,
-        ctx["_nt"].sts[station]["name"],
-        byear,
-        date.today().year,
+    title = "Frequency of " + PDICT2[opt].replace(
+        "Temperature", PDICT[ctx.var]
     )
-    (fig, ax) = figure_axes(title=title, apctx=ctx)
+    subtitle = f"{ctx['_sname']} ({por[0]}-{por[1]})"
+    (fig, ax) = figure_axes(title=title, subtitle=subtitle, apctx=ctx)
     # shrink the plot to make room for the table
     ax.set_position((0.1, 0.1, 0.6, 0.8))
     for base in thresholds:

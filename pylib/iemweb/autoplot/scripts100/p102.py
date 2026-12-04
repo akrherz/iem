@@ -126,11 +126,11 @@ def plotter(ctx: Params):
     (fig, ax) = figure_axes(title=title, apctx=ctx)
     dyear = None
     # Do syear as left side
-    for year in range(syear, eyear):
+    for year in range(syear, eyear + 1):
         dyear = df[df["yr"] == year].sort_values(by=["rank"], ascending=True)
         if not dyear.empty:
             break
-    if dyear is None:
+    if dyear is None or dyear.empty:
         raise NoDataFound("No data found after searching through years")
     i = 1
     ylabels = []
