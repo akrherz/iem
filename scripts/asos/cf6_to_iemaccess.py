@@ -9,6 +9,7 @@ import click
 import pandas as pd
 from metpy.units import units
 from pyiem.database import get_dbconn, get_sqlalchemy_conn, sql_helper
+from pyiem.observation import Observation, summary_update
 from pyiem.util import logger
 
 LOG = logger()
@@ -95,7 +96,7 @@ def update_climodat(cf6df, xref, valid):
             params.append(valid)
             urows += 1
             cursor.execute(
-                f"UPDATE alldata SET {','.join(work)} WHERE station = %s and "
+                f"UPDATE alldata SET {','.join(work)} WHERE station = %s and "  # type: ignore
                 "day = %s",
                 params,
             )
@@ -147,24 +148,25 @@ def update_iemaccess(cf6df, valid):
             # Lots of false positives here, like WFOs
             LOG.info("Yikes, station %s has no iemid?", row["station"])
             continue
-        work = []
-        params = []
+        update_needed = False
+        ob = Observation(
+            iemid=int(row["iemid"]),
+            valid=valid,
+        )
         for ocol, ccol in zip(obscols, cf6cols, strict=False):
             if not comp(row[ocol], row[ccol]):
                 continue
+            update_needed = True
             uvals += 1
-            work.append(f"{ocol.replace('_ob', '')} = %s")
-            params.append(None if pd.isna(row[ccol]) else row[ccol])
-        if not work:
+            dbcol = ocol.replace("_ob", "")
+            if pd.isna(row[ccol]):
+                ob.data[f"null_{dbcol}"] = None
+            else:
+                ob.data[f"force_{dbcol}"] = row[ccol]
+        if not update_needed:
             continue
-        params.append(int(row["iemid"]))
-        params.append(valid)
+        summary_update(cursor, ob.data)
         urows += 1
-        cursor.execute(
-            f"UPDATE {table} SET {','.join(work)} WHERE iemid = %s and "
-            "day = %s",
-            params,
-        )
 
     cursor.close()
     dbconn.commit()

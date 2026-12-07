@@ -17,13 +17,12 @@ https://mesonet.agron.iastate.edu/json/webcam.cgi?cid=ISUC-006&date=20210101
 """
 
 import json
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pyiem.database import get_sqlalchemy_conn, sql_helper
-from pyiem.exceptions import IncompleteWebRequest
 from pyiem.webutil import CGIModel, iemapp
 
 from iemweb.util import json_response_dict
@@ -36,12 +35,19 @@ class Schema(CGIModel):
     date: Annotated[
         str | None, Field(description="Date in YYYYMMDD format")
     ] = None
-    end_ts: Annotated[str, Field(description="End Timestamp in UTC")] = (
-        "202101012359"
-    )
-    start_ts: Annotated[str, Field(description="Start Timestamp in UTC")] = (
-        "202101010000"
-    )
+    end_ts: Annotated[
+        str, Field(pattern=r"^\d{12}$", description="End Timestamp in UTC")
+    ] = "202101012359"
+    start_ts: Annotated[
+        str, Field(pattern=r"^\d{12}$", description="Start Timestamp in UTC")
+    ] = "202101010000"
+
+    @field_validator("date", mode="before")
+    @classmethod
+    def validate_date(cls, v):
+        if v is None:
+            return v
+        return v.replace("-", "").replace("/", "")
 
 
 def dance(cid, start_ts, end_ts):
@@ -78,17 +84,17 @@ def application(environ, start_response):
     end_ts = environ["end_ts"]
     dt = environ["date"]
     if dt is not None:
-        start_ts = datetime.strptime(dt.replace("-", ""), "%Y%m%d")
+        start_ts = datetime.strptime(dt, "%Y%m%d")
         start_ts = start_ts.replace(tzinfo=ZoneInfo("America/Chicago"))
         end_ts = start_ts + timedelta(days=1)
+        start_ts = start_ts.astimezone(UTC)
+        end_ts = end_ts.astimezone(UTC)
     else:
-        if start_ts is None:
-            raise IncompleteWebRequest("GET start_ts= parameter missing")
         start_ts = datetime.strptime(start_ts, "%Y%m%d%H%M")
-        start_ts = start_ts.replace(tzinfo=ZoneInfo("UTC"))
+        start_ts = start_ts.replace(tzinfo=UTC)
         end_ts = datetime.strptime(end_ts, "%Y%m%d%H%M")
-        end_ts = end_ts.replace(tzinfo=ZoneInfo("UTC"))
+        end_ts = end_ts.replace(tzinfo=UTC)
 
-    payload = json.dumps(dance(cid, start_ts, end_ts)).encode("ascii")
+    payload = json.dumps(dance(cid, start_ts, end_ts))
     start_response("200 OK", [("Content-type", "application/json")])
     return payload

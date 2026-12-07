@@ -68,6 +68,7 @@
 /json/spc_bysize.py?syear=2000&day=2&cat=CATEGORICAL&threshold=SLGT
 /json/stage4.py?lon=-81.7576&lat=26.1256&valid=2024-07-19
 /json/tms.json?callback=jQuery18307623279004695058_1720815997583&_=1721389351274
+/json/webcam.py
 /json/vtec_events_byugc.json?ugc=IAC169&fmt=csv
 /json/vtec_events_byugc.json?ugc=IAC169&fmt=excel
 /json/vtec_events_byugc.json?ugc=IAC169&fmt=json
