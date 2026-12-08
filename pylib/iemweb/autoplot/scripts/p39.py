@@ -227,8 +227,9 @@ def real_plotter(ctx: Params, conn: Connection):
         raise NoDataFound("Failed to find historical data for scenario")
     baseyear = row["year"]
     data = np.ma.ones((scenario_start_date.year - row["year"], days)) * -99
+    offset = (row["day"] - sts.replace(year=row["year"])).days
+    data[row["year"] - baseyear, offset] = row[col]
     for row in res.mappings():
-        # The first row will tell us how to size the data array
         offset = (row["day"] - sts.replace(year=row["year"])).days
         data[row["year"] - baseyear, offset] = row[col]
 

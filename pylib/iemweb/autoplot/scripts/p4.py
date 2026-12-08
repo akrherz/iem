@@ -134,8 +134,8 @@ def plotter(ctx: Params):
     (fig, ax) = figure_axes(title=title, subtitle=subtitle, apctx=ctx)
     ax.bar(days, coverage, fc="g", ec="g", align="center")  # type: ignore
     ax.set_xlim(
-        mdates.num2date(days[0] - timedelta(days=1)),
-        mdates.num2date(days[-1] + timedelta(days=1)),
+        days[0] - timedelta(days=1),  # type: ignore
+        days[-1] + timedelta(days=1),  # type: ignore
     )
     ax.set_ylabel("Areal Coverage [%]")
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%b\n%-d"))
