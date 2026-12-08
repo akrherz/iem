@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.axes import Axes
 from matplotlib.table import table
+from matplotlib.transforms import Bbox
 from pyiem import reference
 from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.exceptions import NoDataFound
@@ -116,7 +117,7 @@ def add_percentile_table(
         edges="horizontal",
         colLabels=["Stat", "All years", f"{year}"],
         loc="center",
-        bbox=[0, 0, 1, 1],
+        bbox=Bbox([(0.0, 0.0), [1.0, 1.0]]),
     )
     ax.axis("off")
 

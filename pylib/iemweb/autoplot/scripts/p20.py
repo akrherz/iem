@@ -86,7 +86,7 @@ def plotter(ctx: Params):
         f"{ctx['_nt'].sts[station]['archive_begin']:%-d %B %Y} -"
     )
     (fig, ax) = figure_axes(title=title, subtitle=subtitle, apctx=ctx)
-    monthly = df["avg"].values.tolist()
+    monthly = df["avg"].to_numpy()
     bars = ax.bar(
         df["month"] - 0.2,
         monthly,

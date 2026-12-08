@@ -16,7 +16,7 @@ from typing import Annotated
 
 import numpy as np
 import pandas as pd
-from pyiem.database import get_sqlalchemy_conn
+from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.exceptions import NoDataFound
 from pyiem.plot import figure
 
@@ -81,27 +81,30 @@ def plotter(ctx: Params):
 
     with get_sqlalchemy_conn("coop") as conn:
         df = pd.read_sql(
-            f"""
+            sql_helper(
+                """
             WITH agg as (
                 SELECT sday,
                 max({climo}),
                 min({climo}),
                 avg({climo})
                 from alldata where
-                station = %s and {climo} is not null
+                station = :station and {climo} is not null
                 GROUP by sday),
             obs as (
                 SELECT sday, day, era5land_srad, narr_srad, merra_srad,
                 hrrr_srad
-                from alldata WHERE station = %s and year = %s)
+                from alldata WHERE station = :station and year = :year)
             SELECT a.sday, a.max as max_{climo}, a.min as min_{climo},
             a.avg as avg_{climo}, o.day, o.narr_srad, o.merra_srad,
             o.hrrr_srad, o.era5land_srad
             from agg a LEFT JOIN obs o on (a.sday = o.sday)
             ORDER by a.sday ASC
         """,
+                climo=climo,
+            ),
             conn,
-            params=(station, station, year),
+            params={"station": station, "year": year},
             index_col="sday",
         )
     if df.empty:

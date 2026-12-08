@@ -111,19 +111,21 @@ def plotter(ctx: Params):
         raise NoDataFound("No data found!")
     df["sday"] = df.index.strftime("%m%d")
 
-    climodf = get_df(
-        ParamsP9(
-            station=ctx.station,
-            network=f"{ctx.station[:2]}CLIMATE",
-            year=2023,
-            sday=df.index.to_pydatetime()[0],
-            eday=df.index.to_pydatetime()[-1],
-            var="gdd",
-            base=50,
-            ceiling=86,
-            w="ytd",
+    with get_sqlalchemy_conn("coop") as conn:
+        climodf = get_df(
+            ParamsP9(
+                station=ctx.station,
+                network=f"{ctx.station[:2]}CLIMATE",
+                year=2023,
+                sday=df.index.to_pydatetime()[0],
+                eday=df.index.to_pydatetime()[-1],
+                var="gdd",
+                base=50,
+                ceiling=86,
+                w="ytd",
+            ),
+            conn,
         )
-    )
     df = df.merge(climodf, left_on="sday", right_index=True)
 
     xaxis = df.index.values
