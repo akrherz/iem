@@ -12,7 +12,7 @@ from typing import Annotated
 import numpy as np
 import pandas as pd
 from matplotlib.axes import Axes
-from pyiem.database import sql_helper, with_sqlalchemy_conn
+from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.exceptions import NoDataFound
 from pyiem.plot import figure
 from sqlalchemy.engine import Connection
@@ -84,8 +84,7 @@ def plot_trailing(ax: Axes, df: pd.DataFrame, colname: str):
     )
 
 
-@with_sqlalchemy_conn("coop")
-def plotter(ctx: Params, conn: Connection | None = None):
+def real_plotter(ctx: Params, conn: Connection):
     """Go"""
     station = ctx.station
     month = ctx.month
@@ -130,10 +129,14 @@ def plotter(ctx: Params, conn: Connection | None = None):
     title = f"{ctx.sname}\n{tt} Temperature Range (Max High - Min Low)"
     fig = figure(title=title, apctx=ctx)
     ax: list[Axes] = fig.subplots(3, 1, sharex=True)
-    ax[0].scatter(df.index.values, df["max_high"].values)
+    ax[0].scatter(df.index.to_numpy(), df["max_high"].to_numpy())
     if year in df.index:
         ax[0].scatter(
-            year, df.at[year, "max_high"], marker="o", color="r", s=10
+            year,
+            df.loc[year, "max_high"],  # type: ignore
+            marker="o",
+            color="r",
+            s=10,
         )
     plot_trailing(ax[0], df, "max_high")
     ax[0].grid(True)
@@ -144,7 +147,11 @@ def plotter(ctx: Params, conn: Connection | None = None):
     ax[1].scatter(df.index.values, df["min_low"])
     if year in df.index:
         ax[1].scatter(
-            year, df.at[year, "min_low"], marker="o", color="r", s=10
+            year,
+            df.at[year, "min_low"],  # type: ignore
+            marker="o",
+            color="r",
+            s=10,
         )
     plot_trailing(ax[1], df, "min_low")
     ax[1].grid(True)
@@ -153,7 +160,13 @@ def plotter(ctx: Params, conn: Connection | None = None):
     ax[2].scatter(df.index.values, df["rng"], zorder=1)
     plot_trailing(ax[2], df, "rng")
     if year in df.index:
-        ax[2].scatter(year, df.at[year, "rng"], marker="o", color="r", s=10)
+        ax[2].scatter(
+            year,
+            df.at[year, "rng"],  # type: ignore
+            marker="o",
+            color="r",
+            s=10,
+        )
         ax[2].set_title(
             f"Year {year} [Hi: {df.at[year, 'max_high']} "
             f"Lo: {df.at[year, 'min_low']} Rng: {df.at[year, 'rng']}] "
@@ -164,3 +177,8 @@ def plotter(ctx: Params, conn: Connection | None = None):
     ax[2].grid(True)
 
     return fig, df
+
+
+def plotter(ctx: Params):
+    with get_sqlalchemy_conn("coop") as conn:
+        return real_plotter(ctx, conn)

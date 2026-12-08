@@ -72,9 +72,9 @@ def plotter(ctx: Params):
     date1 = ctx.date1
     date2 = ctx.date2
     if date2 < date1:
-        days = int((date1 - date2).days)
+        days = (date1 - date2).days
     else:
-        days = int((date2 - date1).days)
+        days = (date2 - date1).days
     date1 = date1.replace(year=2000)
     date2 = date2.replace(year=2000)
 

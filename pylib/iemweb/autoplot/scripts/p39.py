@@ -14,7 +14,7 @@ from typing import Annotated
 
 import numpy as np
 import pandas as pd
-from pyiem.database import sql_helper, with_sqlalchemy_conn
+from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.exceptions import NoDataFound
 from pyiem.plot import figure_axes
 from sqlalchemy.engine import Connection
@@ -133,8 +133,7 @@ def compute_comparison(ctx: Params, cursor):
     return row[0], 1 if ctx.which == "year" else effective_date.month
 
 
-@with_sqlalchemy_conn("coop")
-def plotter(ctx: Params, conn: Connection | None = None):
+def real_plotter(ctx: Params, conn: Connection):
     """Go"""
     # This is when scenarios are used to construct the to date stats
     scenario_start_date: date = ctx.date
@@ -182,7 +181,7 @@ def plotter(ctx: Params, conn: Connection | None = None):
     comparison_obs = [float(row[col]) for row in res.mappings()]
 
     # Figure out the x-size of the storage array
-    days = int((inclusive_ets - sts).days) + 1
+    days = (inclusive_ets - sts).days + 1
     # If we have leap day involved, extend by one
     if days == 365:
         days += 1
@@ -223,19 +222,15 @@ def plotter(ctx: Params, conn: Connection | None = None):
         },
     )
 
-    data = None
-    for i, row in enumerate(res.mappings()):
+    row = res.mappings().fetchone()
+    if row is None:
+        raise NoDataFound("Failed to find historical data for scenario")
+    baseyear = row["year"]
+    data = np.ma.ones((scenario_start_date.year - row["year"], days)) * -99
+    for row in res.mappings():
         # The first row will tell us how to size the data array
-        if i == 0:
-            baseyear = row["year"]
-            data = (
-                np.ma.ones((scenario_start_date.year - row["year"], days))
-                * -99
-            )
         offset = (row["day"] - sts.replace(year=row["year"])).days
         data[row["year"] - baseyear, offset] = row[col]
-    if data is None:
-        raise NoDataFound("Failed to find observed data")
 
     # Replace each year of data with the observed values
     for yr in range(data.shape[0]):
@@ -322,7 +317,7 @@ def plotter(ctx: Params, conn: Connection | None = None):
         if dt_.day in label_day_of_months:
             xlabels.append(f"{dt_:%b %-d}")
             xticks.append(dt_)
-    ax.set_xticks(xticks)
+    ax.set_xticks(xticks)  # type: ignore
     ax.set_xticklabels(xlabels)
     ax.set_ylabel(f"To Date {VDICT[ctx.var]} {units}")
     ax.set_xlabel("Date")
@@ -330,3 +325,9 @@ def plotter(ctx: Params, conn: Connection | None = None):
     ax.legend(loc="best", fontsize=10)
 
     return fig
+
+
+def plotter(ctx: Params):
+    """Go"""
+    with get_sqlalchemy_conn("coop") as conn:
+        return real_plotter(ctx, conn)

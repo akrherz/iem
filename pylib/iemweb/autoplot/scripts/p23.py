@@ -158,7 +158,7 @@ def plotter(ctx: Params):
         df[varname].to_numpy(),
         fc=_a,
         ec=_a,
-        width=30,
+        width=np.timedelta64(30, "D"),
         align="center",
     )
     for mybar in bars:
@@ -176,7 +176,8 @@ def plotter(ctx: Params):
         lw=2.0,
     )
     ax2.set_ylabel("<-- La Niña :: Niño 3.4 Index (line) :: El Niño -->")
-    ax2.set_ylim(-3, 3)
+    ymax = max(3, ndf["anom_34"].abs().max())
+    ax2.set_ylim(-ymax * 1.1, ymax * 1.1)
 
     ax.set_ylabel(f"{PDICT.get(varname)} Departure (bars)")
     ax.grid(True)

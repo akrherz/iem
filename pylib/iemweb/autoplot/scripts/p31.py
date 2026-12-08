@@ -143,18 +143,12 @@ def get_description() -> PlotDescription:
 def plotter(ctx: Params):
     """Go"""
     station = ctx.station
-    days = int(ctx.days)
+    days = ctx.days
     fdays = max(1, ctx.fdays)
-    mdays = int(ctx.mdays)
-    syear = int(ctx.syear)
-    eyear = int(ctx.eyear)
+    mdays = ctx.mdays
+    syear = ctx.syear
+    eyear = ctx.eyear
     agg = ctx.agg
-    # belt and suspenders
-    assert agg in PDICT
-    assert ctx.fstat in PDICT2
-    assert ctx.mstat in PDICT2
-    assert ctx.stat in PDICT2
-    assert ctx.var in PDICT3
 
     month = ctx.month
     months = list(range(1, 13))
@@ -270,7 +264,7 @@ def plotter(ctx: Params):
         ax.set_xlim(0, 13)
     elif agg == "year":
         for col in ["max", "min"]:
-            h_slope, intercept, r_value, _, _ = stats.linregress(
+            h_slope, intercept, r_value, _, _ = stats.linregress(  # type: ignore
                 df.index.values, df[col]
             )
             y = h_slope * df.index.values + intercept

@@ -67,7 +67,7 @@ def plotter(ctx: Params):
     state = ctx.state
 
     with get_sqlalchemy_conn("postgis") as conn:
-        states = gpd.read_postgis(
+        states = gpd.read_postgis(  # type: ignore
             sql_helper(
                 "SELECT the_geom, state_abbr from states "
                 "where state_abbr = :abbr"
@@ -76,7 +76,7 @@ def plotter(ctx: Params):
             params={"abbr": state},
             index_col="state_abbr",
             geom_col="the_geom",
-        )  # type: ignore
+        )
 
     ncfn = get_daily_ncname(year)
     if not os.path.isfile(ncfn):
@@ -132,8 +132,11 @@ def plotter(ctx: Params):
         f"trailing {period} day period from {days[0]} to {days[-1]}"
     )
     (fig, ax) = figure_axes(title=title, subtitle=subtitle, apctx=ctx)
-    ax.bar(days, coverage, fc="g", ec="g", align="center")
-    ax.set_xlim(days[0] - timedelta(days=1), days[-1] + timedelta(days=1))
+    ax.bar(days, coverage, fc="g", ec="g", align="center")  # type: ignore
+    ax.set_xlim(
+        mdates.num2date(days[0] - timedelta(days=1)),
+        mdates.num2date(days[-1] + timedelta(days=1)),
+    )
     ax.set_ylabel("Areal Coverage [%]")
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%b\n%-d"))
     ax.set_yticks(range(0, 101, 25))

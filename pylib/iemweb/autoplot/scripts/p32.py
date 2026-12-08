@@ -14,6 +14,7 @@ from typing import Annotated
 import matplotlib.colors as mpcolors
 import matplotlib.dates as mdates
 import pandas as pd
+from matplotlib.figure import Figure
 from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.exceptions import NoDataFound
 from pyiem.plot import figure_axes, get_cmap
@@ -137,7 +138,7 @@ def plot_valrange(yeardf, year, varname, y2, ax, df):
     ax.set_ylabel(PDICT[varname])
 
 
-def plot_others(yeardf, year, varname, how, ctx: Params, fig, ax):
+def plot_others(yeardf, year, varname, how, ctx: Params, fig: Figure, ax):
     """Plot the other types of data."""
     values = yeardf[year][f"{varname}_{how}"].values
     if how == "ptile" and "cmap" in ctx:
@@ -200,8 +201,8 @@ def plot_others(yeardf, year, varname, how, ctx: Params, fig, ax):
             bbox=dict(facecolor="white", edgecolor="white"),
         )
         if varname in ["era5land_srad", "power_srad"]:
-            ax.set_position([0.1, 0.4, 0.7, 0.5])
-            ax2 = fig.add_axes([0.1, 0.1, 0.7, 0.25])
+            ax.set_position((0.1, 0.4, 0.7, 0.5))
+            ax2 = fig.add_axes((0.1, 0.1, 0.7, 0.25))
             ax2.plot(
                 yeardf[year]["day"].values,
                 yeardf[year][f"{varname}_diff"].cumsum().to_numpy(),
@@ -267,7 +268,7 @@ def plotter(ctx: Params):
         .groupby("sday")
         .agg(["mean", "std", "min", "max"])
     )
-    climo.columns = climo.columns.droplevel()
+    climo.columns = climo.columns.droplevel()  # type: ignore
     y2 = ctx.y2
     for yr in [year, y2]:
         if yr is None:

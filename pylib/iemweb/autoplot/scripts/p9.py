@@ -9,7 +9,7 @@ from typing import Annotated
 
 import matplotlib.dates as mdates
 import pandas as pd
-from pyiem.database import sql_helper, with_sqlalchemy_conn
+from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.exceptions import NoDataFound
 from pyiem.plot import figure_axes
 from sqlalchemy.engine import Connection
@@ -74,8 +74,7 @@ def get_description() -> PlotDescription:
     )
 
 
-@with_sqlalchemy_conn("coop")
-def get_df(ctx: Params, conn: Connection | None = None) -> pd.DataFrame:
+def get_df(ctx: Params, conn: Connection) -> pd.DataFrame:
     """Compute things."""
     varname = ctx.var
     base = ctx.base
@@ -138,7 +137,8 @@ def plotter(ctx: Params):
     ceiling = ctx.ceiling
     varname = ctx.var
     glabel = f"{varname}{base}{ceiling}"
-    retdf = get_df(ctx)
+    with get_sqlalchemy_conn("coop") as conn:
+        retdf = get_df(ctx, conn)
 
     ab = ctx["_nt"].sts[station]["archive_begin"]
     if ab is None:
@@ -196,7 +196,7 @@ def plotter(ctx: Params):
         zorder=1,
         label="25-75 Percentile",
     )
-    ax.set_xlim(xaxis.values[0], xaxis.values[-1])
+    ax.set_xlim(xaxis.to_numpy()[0], xaxis.to_numpy()[-1])
     if varname == "gdd" and ctx.w == "daily":
         ax.set_ylim(-0.25, 40)
     ax.grid(True)

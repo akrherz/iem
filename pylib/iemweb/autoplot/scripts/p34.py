@@ -136,13 +136,13 @@ def plotter(ctx: Params):
             running += 1
         else:
             if running > 0:
-                streaks.append([running, day - timedelta(days=1)])
+                streaks.append([running, day - timedelta(days=1)])  # type: ignore
             running = 0
         if running > maxperiod[doy]:
             maxperiod[doy] = running
             enddate[doy] = str(day)
     if running > 0:
-        streaks.append([running, day])
+        streaks.append([running, day])  # type: ignore
 
     sts = datetime(2012, 1, 1)
     xticks = []

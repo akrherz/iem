@@ -94,7 +94,7 @@ def plotter(ctx: Params):
     ax.bar(df.index.values, df["freq"].to_numpy(), align="center")
     for month, row in df.iterrows():
         ax.text(
-            month,
+            month,  # type: ignore
             row["freq"] + 2,
             f"{row['freq']:.1f}%",
             bbox={"color": "white"},

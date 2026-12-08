@@ -29,7 +29,7 @@ values would only have one year included!</p>
 
 import calendar
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Any
 
 import numpy as np
 import pandas as pd
@@ -148,7 +148,7 @@ def get_description() -> PlotDescription:
 def get_highcharts(ctx: Params) -> str:
     """Go high charts"""
     add_ctx(ctx)
-    ptinterval = "10" if ctx.decadal else "1"
+    ptinterval = "10" if ctx["is_decadal"] else "1"
     containername = ctx["_e"]
     return f"""
 Highcharts.chart('{containername}', {{
@@ -172,10 +172,10 @@ Highcharts.chart('{containername}', {{
         }}, {{
         tooltip: {{valueDecimals: 2}},
         name: '30 Year Trailing Avg',
-    pointStart: {ctx["df"].index.min() + (3 if ctx.decadal else 30)},
+    pointStart: {ctx["df"].index.min() + (3 if ctx["is_decadal"] else 30)},
     pointInterval: {ptinterval},
     width: 2,
-    data: {ctx["tavg"][(3 if ctx.decadal else 30) :]}
+    data: {ctx["tavg"][(3 if ctx["is_decadal"] else 30) :]}
         }},{{
             tooltip: {{
                 valueDecimals: 2
@@ -193,9 +193,9 @@ Highcharts.chart('{containername}', {{
 
 def add_ctx(ctx: Params):
     """Get the context"""
-    ctx.decadal = ctx.decadal == "yes"
+    ctx["is_decadal"] = ctx.decadal == "yes"
     # Lower the start year if decadal
-    if ctx.decadal:
+    if ctx["is_decadal"]:
         ctx.syear -= ctx.syear % 10
     station = ctx.station
     month = ctx.month
@@ -223,7 +223,7 @@ def add_ctx(ctx: Params):
         months = [int(month)]
         label = calendar.month_name[int(month)]
 
-    decagg = 10 if ctx.decadal else 1
+    decagg = 10 if ctx["is_decadal"] else 1
     with get_sqlalchemy_conn("coop") as conn:
         df = pd.read_sql(
             sql_helper(
@@ -302,7 +302,7 @@ def add_ctx(ctx: Params):
         )
     if df.empty:
         raise NoDataFound("No data was found for query")
-    if ctx.decadal:
+    if ctx["is_decadal"]:
         df.index = df.index * 10
         # Need to fix the sum() operations above
         for colname in [
@@ -329,15 +329,16 @@ def add_ctx(ctx: Params):
     if not df2.empty:
         xlabel += f", Min: {df[ptype].min():.2f} {df2.index.values[0]}{xx}"
     ctx["xlabel"] = xlabel
-    data = df[ptype].values
+    data = df[ptype].to_numpy()
     ctx["data"] = data.tolist()
     ctx["avgv"] = df[ptype].mean()
     ctx["df"] = df
     # Compute 30 year trailing average
-    tavg = [None] * 30
-    for i in range(30, len(data)):
-        tavg.append(float(np.average(data[i - 30 : i])))
-    if ctx.decadal:
+    tavg: list[Any] = [None] * 30
+    tavg.extend(
+        float(np.average(data[i - 30 : i])) for i in range(30, len(data))
+    )
+    if ctx["is_decadal"]:
         tavg = [None] * 3
         for i in range(3, len(data)):
             tavg.append(float(np.average(data[i - 3 : i])))
@@ -372,7 +373,7 @@ def plotter(ctx: Params):
         subtitle=ctx["subtitle"],
         apctx=ctx,
     )
-    ax.set_position([0.1, 0.1, 0.7, 0.8])
+    ax.set_position((0.1, 0.1, 0.7, 0.8))
 
     colorabove = "tomato"
     colorbelow = "dodgerblue"
@@ -386,7 +387,7 @@ def plotter(ctx: Params):
         ctx["data"],
         color=colorabove,
         align="edge",
-        width=9 if ctx.decadal else 1,
+        width=9 if ctx["is_decadal"] else 1,
     )
     for i, mybar in enumerate(bars):
         if ctx["data"][i] < ctx["avgv"]:
@@ -409,7 +410,7 @@ def plotter(ctx: Params):
         )
     ax.set_xlim(
         ctx["df"].index.min() - 1,
-        ctx["df"].index.max() + (11 if ctx.decadal else 1),
+        ctx["df"].index.max() + (11 if ctx["is_decadal"] else 1),
     )
     if ctx["ptype"].find("precip") == -1 and ctx["ptype"].find("days") == -1:
         ax.set_ylim(min(ctx["data"]) - 5, max(ctx["data"]) + 5)
@@ -420,7 +421,7 @@ def plotter(ctx: Params):
     ax.legend(ncol=3, loc="best", fontsize=10)
 
     # Print out the top 10 years and bottom 10 years
-    if not ctx.decadal:
+    if not ctx["is_decadal"]:
         label = "Top 10 Years"
         for idx, row in (
             ctx["df"]

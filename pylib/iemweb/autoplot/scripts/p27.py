@@ -84,8 +84,9 @@ def plotter(ctx: Params):
     for x in xticks:
         ax.plot((x - 100, x), (100, 0), ":", c="#000000")
 
-    h_slope, intercept, r_value, _, _ = linregress(
-        df["t1_doy"].values, df["t2_doy"].values - df["t1_doy"].values
+    h_slope, intercept, r_value, _, _ = linregress(  # type: ignore
+        df["t1_doy"].to_numpy(),
+        df["t2_doy"].to_numpy() - df["t1_doy"].to_numpy(),
     )
     x = np.array(ax.get_xlim())
     ax.plot(x, h_slope * x + intercept, lw=2, color="r")
