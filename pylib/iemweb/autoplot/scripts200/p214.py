@@ -152,10 +152,6 @@ def add_data(ctx: Params):
     agg = ctx.agg
     x = ctx.x
     y = ctx.y
-    # belt and suspenders
-    assert x in VDICT
-    assert y in VDICT
-    assert agg in ADICT
     months = month2months(month)
 
     cast = "int" if x in ["tmpf", "dwpf", "feel"] else "real"

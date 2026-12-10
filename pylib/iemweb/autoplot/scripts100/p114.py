@@ -57,8 +57,8 @@ def plotter(ctx: Params):
         ctx.sname,
     )
 
-    for _, row in df.iterrows():
-        res += "%s %3i\n" % (row["year"], row["count"])
+    for row in df.itertuples():
+        res += "%s %3i\n" % (row.year, row.count)
 
     res += "MEAN %3i\n" % (df["count"].mean(),)
 

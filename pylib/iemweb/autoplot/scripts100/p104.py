@@ -119,7 +119,7 @@ def plotter(ctx: Params):
             (now.year, now.year, station, sdays),
         )
         row = cursor.fetchone()
-        if row[0] is None:
+        if row is None or row[0] is None:
             raise NoDataFound("No Data Found.")
         psigma.append((row[4] - row[0]) / row[1])
         tsigma.append((row[5] - row[2]) / row[3])
@@ -159,7 +159,7 @@ def plotter(ctx: Params):
     ax.set_ylabel(r"Precipitation Departure $\sigma$")
     ax.set_xlabel(r"Temperature Departure $\sigma$")
     ax.grid(True)
-    ax.set_position([0.1, 0.1, 0.7, 0.8])
+    ax.set_position((0.1, 0.1, 0.7, 0.8))
     y = 0.96
     pos = [1.01, 1.15, 1.22]
     ax.text(pos[0], y + 0.04, "Date", transform=ax.transAxes, fontsize=10)

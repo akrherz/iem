@@ -51,8 +51,8 @@ def fetch(cid: str, conn: Connection):
         return None
     # Get IEM properties
     iemprops = get_properties()
-    user = iemprops.get(f"webcam.{meta['network'].lower()}.user")
-    passwd = iemprops.get(f"webcam.{meta['network'].lower()}.pass")
+    user = iemprops.get(f"webcam.{meta['network'].lower()}.user", "")
+    passwd = iemprops.get(f"webcam.{meta['network'].lower()}.pass", "")
     # Construct URI
     uribase = "http://%s:%s/-wvhttp-01-/GetOneShot"
     if meta["is_vapix"]:

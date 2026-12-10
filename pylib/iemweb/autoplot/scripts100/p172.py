@@ -138,8 +138,6 @@ def plotter(ctx: Params):
     year2 = ctx.year2
     year3 = ctx.year3
     sdate = ctx.sdate
-    # belt and suspenders
-    assert ctx.var in PDICT
     with get_sqlalchemy_conn("coop") as conn:
         climo = pd.read_sql(
             sql_helper("""

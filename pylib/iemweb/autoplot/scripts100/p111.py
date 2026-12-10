@@ -56,10 +56,10 @@ def plotter(ctx: Params):
         " MONTH  DAY  YEAR   AMOUNT\n"
     )
 
-    for _, row in df.iterrows():
+    for row in df.itertuples():
         res += (
-            f"{row['day'].month:4.0f}{row['day'].day:7.0f}"
-            f"{row['day'].year:6.0f}{row['precip']:9.2f}\n"
+            f"{row.day.month:4.0f}{row.day.day:7.0f}"
+            f"{row.day.year:6.0f}{row.precip:9.2f}\n"
         )
 
     return None, df, res

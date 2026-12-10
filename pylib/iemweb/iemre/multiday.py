@@ -33,6 +33,7 @@ import json
 import warnings
 from datetime import date, timedelta
 from pathlib import Path
+from typing import Annotated
 
 import numpy as np
 import pandas as pd
@@ -59,14 +60,14 @@ warnings.simplefilter("ignore", UserWarning)
 
 # Custom JSON encoder to handle NumPy types and format floats to 2 decimals
 class NumpyEncoder(json.JSONEncoder):
-    def encode(self, obj):
-        if isinstance(obj, dict):
+    def encode(self, o):
+        if isinstance(o, dict):
             return super().encode(
-                {k: self._convert_item(v) for k, v in obj.items()}
+                {k: self._convert_item(v) for k, v in o.items()}
             )
-        if isinstance(obj, list):
-            return super().encode([self._convert_item(item) for item in obj])
-        return super().encode(self._convert_item(obj))
+        if isinstance(o, list):
+            return super().encode([self._convert_item(item) for item in o])
+        return super().encode(self._convert_item(o))
 
     def _convert_item(self, obj):
         if isinstance(obj, (np.floating, float)):
@@ -88,28 +89,33 @@ class NumpyEncoder(json.JSONEncoder):
 class Schema(CGIModel):
     """See how we are called."""
 
-    _domain: str = PrivateAttr(default=None)
-    _gid: int = PrivateAttr(default=None)
-    _i: int = PrivateAttr(default=None)
-    _j: int = PrivateAttr(default=None)
+    _domain: Annotated[str | None, PrivateAttr()] = None
+    _gid: Annotated[int | None, PrivateAttr()] = None
+    _i: Annotated[int | None, PrivateAttr()] = None
+    _j: Annotated[int | None, PrivateAttr()] = None
 
-    callback: str = Field(
-        default=None, description="JSONP callback function name"
-    )
-    forecast: bool = Field(
-        default=False,
-        description=(
-            "Include GFS and NWS NDFD (for CONUS requests) IEM "
-            "computed daily forecasts."
+    callback: Annotated[
+        str | None, Field(description="JSONP callback function name")
+    ] = None
+    forecast: Annotated[
+        bool,
+        Field(
+            description=(
+                "Include GFS and NWS NDFD (for CONUS requests) IEM "
+                "computed daily forecasts."
+            ),
         ),
-    )
-    sdate: date = Field(
-        ..., description="Start date for the data request, YYYY-MM-DD"
-    )
-    edate: date = Field(
-        default=date.today() - timedelta(days=1),
-        description="Inclusive end date for the data request, YYYY-MM-DD",
-    )
+    ] = False
+    sdate: Annotated[
+        date, Field(description="Start date for the data request, YYYY-MM-DD")
+    ]
+    edate: Annotated[
+        date,
+        Field(
+            default_factory=lambda: date.today() - timedelta(days=1),
+            description="Inclusive end date for the data request, YYYY-MM-DD",
+        ),
+    ]
     lat: LATITUDE_FIELD
     lon: LONGITUDE_FIELD
 
@@ -271,9 +277,9 @@ def application(environ: dict, start_response):
 
     if iemredf.empty:
         res["timing_seconds"] = (utc() - begin_ts).total_seconds()
-        payload = json.dumps(res, cls=NumpyEncoder).encode("ascii")
+        payload = json.dumps(res, cls=NumpyEncoder)
         start_response("200 OK", [("Content-type", "application/json")])
-        return [payload]
+        return payload
 
     # Ensure our arrays align, I hope
     tslice = None
@@ -314,7 +320,7 @@ def application(environ: dict, start_response):
     iemredf["solar_mj"] = iemredf["rsds"].to_numpy() / 1e6 * 86400.0
 
     # Get our climatology vars
-    ncfn = Path(get_dailyc_ncname(domain=model.domain))
+    ncfn = Path(get_dailyc_ncname(domain=model.domain))  # type: ignore
     if ncfn.exists():
         with ncopen(ncfn) as cnc:
             chigh = convert_value(
@@ -371,5 +377,6 @@ def application(environ: dict, start_response):
         add_forecast(res, model)
 
     res["timing_seconds"] = (utc() - begin_ts).total_seconds()
+    payload = json.dumps(res, cls=NumpyEncoder)
     start_response("200 OK", [("Content-type", "application/json")])
-    return json.dumps(res, cls=NumpyEncoder).encode("ascii")
+    return payload

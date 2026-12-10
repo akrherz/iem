@@ -116,10 +116,8 @@ def application(_environ: dict, start_response: Callable):
       """,
         (s, e),
     )
-    awind = -99
-    if acursor.rowcount > 0:
-        row = acursor.fetchone()
-        awind = row[1]
+    row = acursor.fetchone()
+    awind = -99 if row is None else row[1]
 
     sio = StringIO()
     sio.write("  Orange City Climate Summary\n")

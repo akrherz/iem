@@ -8,7 +8,7 @@ plot.
 from typing import Annotated
 
 import pandas as pd
-from pyiem.database import get_sqlalchemy_conn
+from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.exceptions import NoDataFound
 from pyiem.plot import figure
 
@@ -45,14 +45,14 @@ def plotter(ctx: Params):
     """Go"""
     station = ctx.station
     varname = ctx.var
-    assert varname in PDICT
     with get_sqlalchemy_conn("coop") as conn:
         df = pd.read_sql(
-            f"""
+            sql_helper(
+                """
         with data as (
             select station, year, sum(precip) as precip,
             avg(high) as high, avg(low) as low,
-            avg((high+low)/2.) as temp, count(*) from alldata_{station[:2]}
+            avg((high+low)/2.) as temp, count(*) from {table}
             WHERE year >= 1893 GROUP by station, year
         ), counts as (
             select year, max(count) as maxcnt from data GROUP by year
@@ -60,7 +60,8 @@ def plotter(ctx: Params):
             select d.* from data d JOIN counts a on (d.year = a.year) WHERE
             d.count = a.maxcnt
         ), stdata as (
-            select year, precip, high, low, temp from data where station = %s
+            select year, precip, high, low, temp from data
+            where station = :station
         ), agg as (
             select station, year,
             avg({varname}) OVER (PARTITION by year) as avgval,
@@ -69,10 +70,13 @@ def plotter(ctx: Params):
             from data)
         select a.station, a.year, a.percentile, s.{varname}, a.avgval
         from agg a JOIN stdata s on (a.year = s.year)
-        where a.station = %s ORDER by a.year ASC
+        where a.station = :station ORDER by a.year ASC
         """,
+                varname=varname,
+                table=f"alldata_{station[:2].lower()}",
+            ),
             conn,
-            params=(station, station),
+            params={"station": station},
             index_col="year",
         )
     if df.empty:
@@ -97,7 +101,7 @@ def plotter(ctx: Params):
         color=df["color"].tolist(),
     )
     current_pos = ax.get_position()
-    ax.set_position([current_pos.x0, 0.5, current_pos.width, 0.4])
+    ax.set_position((current_pos.x0, 0.5, current_pos.width, 0.4))
     meanval = df["percentile"].mean()
     ax.axhline(meanval, color="green", lw=2, zorder=5)
     ax.text(df.index.max() + 1, meanval, f"{meanval:.1f}", color="green")

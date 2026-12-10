@@ -146,18 +146,18 @@ def plotter(ctx: Params):
     monthly = [{"40": [], "48": [], "50": [], "XX": []}] * 13
 
     db = {}
-    for _, row in df.iterrows():
-        ts = date(int(row["year"]), int(row["month"]), 1)
+    for row in df.itertuples():
+        ts = date(int(row.year), int(row.month), 1)
         db[ts] = {
-            "40": float(row["gdd40"]),
-            "48": float(row["gdd48"]),
-            "50": float(row["gdd50"]),
-            "XX": float(row[varname]),
+            "40": float(row.gdd40),
+            "48": float(row.gdd48),
+            "50": float(row.gdd50),
+            "XX": float(getattr(row, varname)),
         }
-        monthly[ts.month]["40"].append(float(row["gdd40"]))
-        monthly[ts.month]["48"].append(float(row["gdd48"]))
-        monthly[ts.month]["50"].append(float(row["gdd50"]))
-        monthly[ts.month]["XX"].append(float(row[varname]))
+        monthly[ts.month]["40"].append(float(row.gdd40))
+        monthly[ts.month]["48"].append(float(row.gdd48))
+        monthly[ts.month]["50"].append(float(row.gdd50))
+        monthly[ts.month]["XX"].append(float(getattr(row, varname)))
 
     res += modMonth(
         station,

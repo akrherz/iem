@@ -121,11 +121,10 @@ def workflow(key, tmpdir, ts: str | None):
         # Go to 0z tomorrow and work backwards
         valid = (utc() + timedelta(days=1)).replace(hour=0, minute=0)
         for offset in range(0, 36, meta["modulo"]):
-            ts = valid - timedelta(hours=offset)
-            ppath = ts.strftime(meta["re"])
+            ppath = (valid - timedelta(hours=offset)).strftime(meta["re"])
             with archive_fetch(ppath, method="head") as fn:
                 if fn is not None:
-                    valid = ts
+                    valid -= timedelta(hours=offset)
                     break
     else:
         try:

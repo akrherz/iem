@@ -131,12 +131,12 @@ def plotter(ctx: Params):
         title += f" ({threshold})"
     (fig, ax) = figure_axes(title=title, apctx=ctx)
     avgv = df[ptype].mean()
-    data = df[ptype]
+    data = df[ptype].to_numpy()
 
     # Compute 30 year trailing average
-    tavg = [None] * 30
+    tavg = [np.nan] * 30
     for i in range(30, len(data)):
-        tavg.append(np.average(data.values[i - 30 : i]))
+        tavg.append(np.average(data[i - 30 : i]))
 
     a1991_2020 = df.loc[1991:2020, ptype].mean()
 
@@ -155,13 +155,13 @@ def plotter(ctx: Params):
         precision = "%.2f"
     bars = ax.bar(
         np.array(years),
-        data.values,
+        data,
         fc=colorabove,
         ec=colorabove,
         align="center",
     )
     for i, mybar in enumerate(bars):
-        if data.values[i] < avgv:
+        if data[i] < avgv:
             mybar.set_facecolor(colorbelow)
             mybar.set_edgecolor(colorbelow)
     lbl = "Avg: " + precision % (avgv,)
