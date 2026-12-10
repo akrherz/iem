@@ -30,6 +30,12 @@ PDICT = {
     "avg_low": "Average Low Temperature [°F]",
     "precip": "Total Precipitation [inch]",
 }
+PDICT2 = {
+    "12": "Niño 1+2 Anomaly",
+    "3": "Niño 3 Anomaly",
+    "34": "Niño 3.4 Anomaly",
+    "4": "Niño 4 Anomaly",
+}
 
 
 class Params(AutoplotParams):
@@ -48,6 +54,10 @@ class Params(AutoplotParams):
     var: Annotated[
         str, SelectArg(label="Which Monthly Variable to plot?", options=PDICT)
     ] = "avg_temp"
+    enso: Annotated[
+        str,
+        SelectArg(label="Which ENSO Index Anomaly to plot?", options=PDICT2),
+    ] = "34"
 
 
 def get_description() -> PlotDescription:
@@ -72,7 +82,7 @@ def plotter(ctx: Params):
     with get_sqlalchemy_conn("coop") as conn:
         ndf = pd.read_sql(
             sql_helper("""
-    SELECT anom_34, monthdate from elnino where monthdate >= :sts and
+    SELECT * from elnino where monthdate >= :sts and
     monthdate < :ets ORDER by monthdate ASC"""),
             conn,
             params={"sts": sts, "ets": ets},
@@ -123,14 +133,14 @@ def plotter(ctx: Params):
         }
     )
     df = df.set_index("date")
-    df["nino34"] = ndf["anom_34"]
+    df[f"anom_{ctx.enso}"] = ndf[f"anom_{ctx.enso}"]
 
     title = (
         f"{ctx.sname}:: Monthly Departure of {PDICT.get(varname)} "
-        "+ Niño 3.4 Index\n"
-        "Climatology computed from present day period of record"
+        f"+ {PDICT2.get(ctx.enso)}"
     )
-    (fig, ax) = figure_axes(title=title, apctx=ctx)
+    subtitle = "Climatology computed from present day period of record"
+    (fig, ax) = figure_axes(title=title, subtitle=subtitle, apctx=ctx)
 
     xticks = []
     xticklabels = []
@@ -170,13 +180,15 @@ def plotter(ctx: Params):
 
     ax2.plot(
         ndf.index.values,
-        ndf["anom_34"].to_numpy(),
+        ndf[f"anom_{ctx.enso}"].to_numpy(),
         zorder=2,
         color="k",
         lw=2.0,
     )
-    ax2.set_ylabel("<-- La Niña :: Niño 3.4 Index (line) :: El Niño -->")
-    ymax = max(3, ndf["anom_34"].abs().max())
+    ax2.set_ylabel(
+        f"<-- La Niña :: {PDICT2.get(ctx.enso)} (line) :: El Niño -->"
+    )
+    ymax = max(3, ndf[f"anom_{ctx.enso}"].abs().max())
     ax2.set_ylim(-ymax * 1.1, ymax * 1.1)
 
     ax.set_ylabel(f"{PDICT.get(varname)} Departure (bars)")
@@ -193,7 +205,11 @@ def plotter(ctx: Params):
             Rectangle((0, 0), 1, 1, fc=_b),
             Line2D((0, 1), (0, 1), color="k", lw=2),
         ],
-        [f"Above Normal {varname}", f"Below Normal {varname}", "Nino 3.5"],
+        [
+            f"Above Normal {varname}",
+            f"Below Normal {varname}",
+            PDICT2[ctx.enso],
+        ],
         ncol=3,
         loc="best",
     )

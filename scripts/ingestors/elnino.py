@@ -1,6 +1,9 @@
-"""Ingest the El Nino"""
+"""Ingest the El Nino.
 
-from datetime import date
+YR MON  NINO1+2   ANOM   NINO3    ANOM   NINO4    ANOM NINO3.4    ANOM
+
+Called from RUN_0Z.sh
+"""
 
 import pandas as pd
 import requests
@@ -14,38 +17,72 @@ def main():
     # Get max date
     with get_sqlalchemy_conn("coop") as engine:
         current = pd.read_sql(
-            "SELECT monthdate, anom_34, soi_3m from elnino",
+            "SELECT * from elnino order by monthdate asc",
             engine,
             index_col="monthdate",
+            parse_dates=["monthdate"],
         )
 
     url = "https://www.cpc.ncep.noaa.gov/data/indices/sstoi.indices"
-    data = requests.get(url, timeout=30).content.decode("ascii").split("\n")
+    data = requests.get(url, timeout=30).text.split("\n")
 
     for line in data[1:]:
-        tokens = line.split()
+        tokens = line.strip().split()
         if len(tokens) < 3:
             continue
-        anom34 = float(tokens[-1])
-        dt = date(int(tokens[0]), int(tokens[1]), 1)
-        if dt in current.index:
-            if current.loc[dt]["anom_34"] != anom34:
-                print(
-                    f"anom_34 update {dt.year}-{dt.month}-01: "
-                    f"{current.loc[dt]['anom_34']} -> {anom34}"
-                )
-                mcursor.execute(
-                    "UPDATE elnino SET anom_34 = %s WHERE monthdate = %s",
-                    (anom34, dt),
-                )
+        entry: dict[str, float] = {}
+        (
+            yr,
+            mo,
+            entry["nino12"],
+            entry["anom_12"],
+            entry["nino3"],
+            entry["anom_3"],
+            entry["nino4"],
+            entry["anom_4"],
+            entry["nino34"],
+            entry["anom_34"],
+        ) = [float(x) for x in tokens]
+        dt = pd.Timestamp(year=int(yr), month=int(mo), day=1)
+        if dt not in current.index:
+            print(f"Found new El Nino entry for {dt}")
+            mcursor.execute(
+                "INSERT into elnino(monthdate, nino12, anom_12, nino3, "
+                "anom_3, nino4, anom_4, nino34, anom_34) "
+                "values (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                (
+                    dt,
+                    entry["nino12"],
+                    entry["anom_12"],
+                    entry["nino3"],
+                    entry["anom_3"],
+                    entry["nino4"],
+                    entry["anom_4"],
+                    entry["nino34"],
+                    entry["anom_34"],
+                ),
+            )
+            current.loc[dt] = entry
+
+        dbrow = current.loc[dt]
+        if all(dbrow[k] == entry[k] for k in entry):
             continue
-        print(f"Found ElNino3.4! {dt} {anom34}")
-        # Add entry to current dataframe
-        current.loc[dt, "anom_34"] = anom34
-        current.loc[dt, "soi_3m"] = None
+
         mcursor.execute(
-            "INSERT into elnino(monthdate, anom_34) values (%s, %s)",
-            (dt, anom34),
+            "UPDATE elnino SET anom_12 = %s, anom_3 = %s, "
+            "anom_4 = %s, anom_34 = %s, nino12 = %s, nino3 = %s, nino4 = %s, "
+            "nino34 = %s WHERE monthdate = %s",
+            (
+                entry["anom_12"],
+                entry["anom_3"],
+                entry["anom_4"],
+                entry["anom_34"],
+                entry["nino12"],
+                entry["nino3"],
+                entry["nino4"],
+                entry["nino34"],
+                dt,
+            ),
         )
 
     url = "https://www.cpc.ncep.noaa.gov/data/indices/soi.3m.txt"
@@ -59,7 +96,7 @@ def main():
         for month in range(1, 13):
             soi = float(line[pos : pos + 6])
             pos += 6
-            dt = date(year, month, 1)
+            dt = pd.Timestamp(year, month, 1)
             if soi < -999:
                 continue
             if dt in current.index:

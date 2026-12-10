@@ -154,7 +154,7 @@ def plotter(ctx: Params):
         xs.append(x)
         ys.append(y)
         val = yearly[year]["nino"]
-        c = cmap(norm([val])[0])
+        c = cmap(norm([val])[0])  # type: ignore
         if h == "hide" and -0.5 < val < 0.5:
             ax.scatter(
                 x,
@@ -192,8 +192,8 @@ def plotter(ctx: Params):
     ax2.scatter(df["soi3m"].values, df["tmpf"].values)
     ax2.set_xlabel("<-- El Nino :: SOI :: La Nina -->")
     ax2.set_ylabel("Avg Temp °F")
-    slp, intercept, r_value, _, _ = stats.linregress(
-        df["soi3m"].values, df["tmpf"].values
+    slp, intercept, r_value, _, _ = stats.linregress(  # type: ignore
+        df["soi3m"].to_numpy(), df["tmpf"].to_numpy()
     )
     y1 = -2.0 * slp + intercept
     y2 = 2.0 * slp + intercept
@@ -212,7 +212,7 @@ def plotter(ctx: Params):
     ax3.scatter(df["soi3m"].values, df["precip"].values)
     ax3.set_xlabel("<-- El Nino :: SOI :: La Nina -->")
     ax3.set_ylabel("Total Precip [inch]")
-    slp, intercept, r_value, _, _ = stats.linregress(
+    slp, intercept, r_value, _, _ = stats.linregress(  # type: ignore
         df["soi3m"].to_numpy(), df["precip"].to_numpy()
     )
     y1 = -2.0 * slp + intercept
