@@ -155,16 +155,25 @@ $wbuffer = make_select("warnbuffer", $warnbuffer, $ar);
 $ar = array(58 => "58 mph", 70 => "70 mph", 75 => "75 mph", 80 => "80 mph", 150 => "150 mph");
 $wiselect = make_select("wind", $wind, $ar);
 
-$tagselect = '<input id="windhailtag" name="windhailtag" type="checkbox" value="Y" ';
-$tagselect .= (($useWindHailTag == 'Y') ? " CHECKED" : "");
-$tagselect .= <<<EOM
-> <label for="windhailtag">When possible, verify SVR warnings against
-issuance WIND...HAIL tag</label>
- <a href="/nws/list_tags.php" target="_new"><i class="bi bi-link-45deg" aria-hidden="true"></i> App listing per-WFO tags</a>
-<br /><input id="limitwarns" name="limitwarns" type="checkbox" value="Y"
+$whchecked = (($useWindHailTag == 'Y') ? " CHECKED" : "");
+$lwchecked = (($limitwarns == 'Y') ? " CHECKED" : "");
+$tagselect = <<<EOM
+<div class="form-check mb-2">
+<input class="form-check-input" id="windhailtag" name="windhailtag" type="checkbox" value="Y"{$whchecked}>
+<label class="form-check-label" for="windhailtag">
+When possible, verify SVR warnings against issuance WIND...HAIL tag
+</label>
+<a class="d-block" href="/nws/list_tags.php" target="_new">
+<i class="bi bi-link-45deg" aria-hidden="true"></i> App listing per-WFO tags</a>
+</div>
+<div class="form-check">
+<input class="form-check-input" id="limitwarns" name="limitwarns" type="checkbox" value="Y"{$lwchecked}>
+<label class="form-check-label" for="limitwarns">
+Use <strong>Hail Size</strong> and <strong>Wind</strong> thresholds to limit
+considered Severe Thunderstorm and Marine Warnings.
+</label>
+</div>
 EOM;
-$tagselect .= (($limitwarns == 'Y') ? " CHECKED" : "");
-$tagselect .= '> <label for="limitwarns">When possible, limit considered warnings to your hail/wind threshold</label>';
 
 $forecaster_form = "";
 $resetlink = "/cow/";
@@ -296,6 +305,13 @@ with the area of the storm based warning to yield a percentage.</li>
 </ul>
 
 <h3><a name="api"></a> API for IEM Cow Data</h3>
+
+<p>
+<strong>10 December 2026</strong>: The <code>limitwarns</code> behaviour was
+found to be filtering Tornado and Flash Flood Warnings, which is likely not
+desired by the end-user.  So the logic was changed to only apply the wind
+and hail tag thresholds to Severe Thunderstorm and Marine warnings.
+</p>
 
 <p>
 <strong>6 April 2026</strong>:  The backend/database computation of a polygon
