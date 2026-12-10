@@ -139,12 +139,12 @@ def plotter(ctx: Params):
                 por[0] = df2["winter"].min()
                 por[1] = df2["winter"].max()
             df2["doy"] = np.nan
-            for idx, row in df2.iterrows():
-                if row["date"].year in [2099, 1800]:
+            for row in df2.itertuples(index=True):
+                if row.date.year in [2099, 1800]:
                     continue
-                jan1 = pd.Timestamp(row["winter"] - 1, 1, 1)
-                doy = (row["date"] - jan1).days
-                df2.at[idx, "doy"] = doy
+                jan1 = pd.Timestamp(row.winter - 1, 1, 1)
+                doy = (row.date - jan1).days
+                df2.at[row[0], "doy"] = doy
                 df.loc[doy:sz, f"{base}cnts"] += 1
             mindates[i] = df2.sort_values(
                 "doy", ascending=True, na_position="last"

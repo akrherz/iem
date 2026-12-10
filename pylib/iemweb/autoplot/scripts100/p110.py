@@ -217,44 +217,44 @@ def plotter(ctx: Params):
     cat5t = 0
     maxRain = 0
     totRain = 0
-    for cw, row in df.iterrows():
-        cat1 = row["cat1"]
-        cat2 = row["cat2"]
-        cat3 = row["cat3"]
-        cat4 = row["cat4"]
-        cat5 = row["cat5"]
+    for row in df.itertuples(index=True):
+        cat1 = row.cat1
+        cat2 = row.cat2
+        cat3 = row.cat3
+        cat4 = row.cat4
+        cat5 = row.cat5
         cat1t += cat1
         cat2t += cat2
         cat3t += cat3
         cat4t += cat4
         cat5t += cat5
-        maxval = row["max"]
+        maxval = row.max
         if maxval > maxRain:
             maxRain = maxval
-        meanval = row["avg"]
-        annEvents += row["total"]
-        totRain += row["total"] * meanval
+        meanval = row.avg
+        annEvents += row.total
+        totRain += row.total * meanval
 
         res += (
             "%3s %-13s %5.2f %i   %4.2f %4i(%2i) %4i(%2i) "
             "%4i(%2i) %4i(%2i) %4i(%2i)   %4i\n"
         ) % (
-            cw,
-            CWEEK[cw],
+            row[0],
+            CWEEK[row[0]],
             maxval,
-            row["year"],
+            row.year,
             meanval,
             cat1,
-            round((float(cat1) / float(row["total"])) * 100.0),
+            round((float(cat1) / float(row.total)) * 100.0),
             cat2,
-            round((float(cat2) / float(row["total"])) * 100.0),
+            round((float(cat2) / float(row.total)) * 100.0),
             cat3,
-            round((float(cat3) / float(row["total"])) * 100.0),
+            round((float(cat3) / float(row.total)) * 100.0),
             cat4,
-            round((float(cat4) / float(row["total"])) * 100.0),
+            round((float(cat4) / float(row.total)) * 100.0),
             cat5,
-            round((float(cat5) / float(row["total"])) * 100.0),
-            row["total"],
+            round((float(cat5) / float(row.total)) * 100.0),
+            row.total,
         )
 
     res += (

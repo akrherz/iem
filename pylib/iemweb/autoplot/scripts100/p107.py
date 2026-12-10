@@ -213,7 +213,7 @@ def plotter(ctx: Params):
             conn,
             params=params,
             index_col=None,
-            parse_dates="day",
+            parse_dates=["day"],
         )
     if df.empty:
         raise NoDataFound("No Data Found.")

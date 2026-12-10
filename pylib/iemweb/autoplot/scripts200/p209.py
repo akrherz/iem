@@ -6,7 +6,7 @@ the next value was 50%, the change in percentage points is 20.
 """
 
 from datetime import datetime, timedelta
-from typing import Annotated
+from typing import Annotated, cast
 
 import matplotlib.colors as mpcolors
 import numpy as np
@@ -139,15 +139,15 @@ def plotter(ctx: Params):
 
     yearmax = df[["year", "delta"]].groupby("year").max()
     for year, df2 in df.groupby("year"):
-        for _, row in df2.iterrows():
+        for row in df2.itertuples():
             # NOTE: minus 3.5 to center the 7 day bar
             ax.bar(
-                row["doy"] - 3.5,
+                cast("int", row.doy) - 3.5,
                 1,
-                bottom=year - 0.5,
+                bottom=cast("int", year) - 0.5,
                 width=7,
                 ec="None",
-                fc=cmap(norm([row["delta"]]))[0],
+                fc=cmap(norm([cast("float", row.delta)]))[0],
             )
 
     sts = datetime(2000, 1, 1) + timedelta(days=int(df["doy"].min()))
@@ -184,9 +184,9 @@ def plotter(ctx: Params):
     ax.set_xlim(min(jdays), max(jdays))
     ax.grid(linestyle="-", linewidth="0.5", color="#EEEEEE", alpha=0.7)
 
-    ax.set_position([0.13, 0.1, 0.71, 0.78])
+    ax.set_position((0.13, 0.1, 0.71, 0.78))
     cax = fig.add_axes(
-        [0.86, 0.12, 0.03, 0.75], frameon=False, yticks=[], xticks=[]
+        (0.86, 0.12, 0.03, 0.75), frameon=False, yticks=[], xticks=[]
     )
     cb = ColorbarBase(cax, norm=norm, cmap=cmap)
     cb.set_label("% Acres")

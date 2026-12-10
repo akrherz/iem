@@ -110,8 +110,8 @@ def plotter(ctx: Params):
     tzname = ctx["_nt"].sts[wfo]["tzname"]
     p1 = ctx["phenomenav"][:2]
     s1 = ctx["significancev"][:1]
-    etn = int(ctx.etn)
-    year = int(ctx.year)
+    etn = ctx.etn
+    year = ctx.year
     params = {
         "wfo": wfo[-3:],
         "etn": etn,
@@ -121,7 +121,7 @@ def plotter(ctx: Params):
     }
     with get_sqlalchemy_conn("postgis") as conn:
         wfolim = "w.wfo = :wfo and" if wfo != "NHC" else ""
-        df = gpd.read_postgis(
+        df: gpd.GeoDataFrame = gpd.read_postgis(  # type: ignore
             sql_helper(
                 """
             SELECT w.ugc, simple_geom, u.name,
@@ -141,13 +141,13 @@ def plotter(ctx: Params):
             params=params,
             index_col="ugc",
             geom_col="simple_geom",
-        )  # type: ignore
+        )
     if df.empty:
         raise NoDataFound("VTEC Event was not found, sorry.")
     if ctx.opt == "expand":
         # Get all phenomena coincident with the above alert
         with get_sqlalchemy_conn("postgis") as conn:
-            df: pd.DataFrame = gpd.read_postgis(
+            df: gpd.GeoDataFrame = gpd.read_postgis(  # type: ignore
                 sql_helper("""
                 SELECT w.ugc, simple_geom, u.name,
                 issue at time zone 'UTC' as issue,
@@ -169,11 +169,11 @@ def plotter(ctx: Params):
                 },
                 index_col="ugc",
                 geom_col="simple_geom",
-            )  # type: ignore
+            )
     elif ctx.opt == "etn":
         # Get all phenomena coincident with the above alert
         with get_sqlalchemy_conn("postgis") as conn:
-            df: pd.DataFrame = gpd.read_postgis(
+            df: gpd.GeoDataFrame = gpd.read_postgis(  # type: ignore
                 sql_helper("""
                 SELECT w.ugc, simple_geom, u.name,
                 issue at time zone 'UTC' as issue,
@@ -189,11 +189,11 @@ def plotter(ctx: Params):
                 params=params,
                 index_col="ugc",
                 geom_col="simple_geom",
-            )  # type: ignore
+            )
     if df.empty:
         raise NoDataFound("VTEC Event was not found, sorry.")
     with get_sqlalchemy_conn("postgis") as conn:
-        sbwdf = gpd.read_postgis(
+        sbwdf = gpd.read_postgis(  # type: ignore
             sql_helper("""
             SELECT status, geom, wfo,
             polygon_begin at time zone 'UTC' as polygon_begin,
@@ -205,11 +205,11 @@ def plotter(ctx: Params):
             conn,
             params=params,
             geom_col="geom",
-        )  # type: ignore
+        )
     if not sbwdf.empty and ctx.opt == "expand":
         # Get all phenomena coincident with the above alert
         with get_sqlalchemy_conn("postgis") as conn:
-            sbwdf = gpd.read_postgis(
+            sbwdf = gpd.read_postgis(  # type: ignore
                 sql_helper("""
                 SELECT status, geom, wfo,
                 polygon_begin at time zone 'UTC' as polygon_begin,
@@ -228,11 +228,11 @@ def plotter(ctx: Params):
                     "issue": df["issue"].min(),
                 },
                 geom_col="geom",
-            )  # type: ignore
+            )
     elif not sbwdf.empty and ctx.opt == "etn":
         # Get all phenomena coincident with the above alert
         with get_sqlalchemy_conn("postgis") as conn:
-            sbwdf = gpd.read_postgis(
+            sbwdf = gpd.read_postgis(  # type: ignore
                 sql_helper("""
                 SELECT status, geom, wfo,
                 polygon_begin at time zone 'UTC' as polygon_begin,
@@ -244,7 +244,7 @@ def plotter(ctx: Params):
                 conn,
                 params=params,
                 geom_col="geom",
-            )  # type: ignore
+            )
 
     if utcvalid is None:
         utcvalid = df["issue"].max()
@@ -310,7 +310,7 @@ def plotter(ctx: Params):
         ]
     else:
         df2 = df
-    if df2.empty:
+    if df2.empty and mp.ax is not None:
         mp.ax.text(
             0.5,
             0.5,
@@ -368,7 +368,7 @@ def plotter(ctx: Params):
             product=prod,
             caxpos=(0.02, 0.07, 0.3, 0.005),
         )
-        if radval is not None:
+        if radval is not None and mp.ax is not None:
             tstamp = radval.astimezone(ZoneInfo(tzname)).strftime("%-I:%M %p")
             mp.ax.text(
                 0.01,
