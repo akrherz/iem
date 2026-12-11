@@ -165,6 +165,16 @@ Highcharts.chart('{containername}', {{
         xAxis: {{title: {{text: '{ctx["xlabel"]}'}}}},
         title: {{text: '{ctx["title"]}'}},
         subtitle: {{text: '{ctx["subtitle"]}'}},
+        tooltip: {{
+            shared: true
+        }},
+        plotOptions: {{
+            column: {{
+                minPointLength: 3,
+                stickyTracking: true,
+                findNearestPointBy: 'x'
+            }}
+        }},
         series: [{{
             name: 'Days',
             data: {data}
@@ -180,8 +190,9 @@ def plotter(ctx: Params):
     if df.empty:
         raise NoDataFound("Database query found no data!")
 
-    title = f"{ctx['title']}\n{ctx['subtitle']}"
-    (fig, ax) = figure_axes(apctx=ctx, title=title)
+    (fig, ax) = figure_axes(
+        apctx=ctx, title=ctx["title"], subtitle=ctx["subtitle"]
+    )
     ax.bar(
         df.index.values, df["count"], align="center", fc="green", ec="green"
     )
@@ -200,5 +211,5 @@ def plotter(ctx: Params):
     ax.set_xlim(df.index.min() - 0.5, df.index.max() + 0.5)
     avgv = df["count"].mean()
     ax.axhline(avgv)
-    ax.text(df.index.max() + 1, avgv, "%.1f" % (avgv,))
+    ax.text(df.index.max() + 1, avgv, f"{avgv:1f}")
     return fig, df
