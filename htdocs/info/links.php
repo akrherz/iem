@@ -49,6 +49,7 @@ access this data in the following locations:</p>
 
 <ul>
   <li><a href="https://stormauditor.com/">Storm Auditor</a></li>
+  <li><a href="https://weatherevidence.com/">Weather Evidence</a></li>
 </ul>
 
 <h3>Other Links:</h3>

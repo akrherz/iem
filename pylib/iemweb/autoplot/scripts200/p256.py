@@ -89,6 +89,12 @@ MAPTZ2SHEFTZ = {
 }
 
 
+def get_latest12z() -> str:
+    """Figure out a nice Y/m/d"""
+    utcnow = utc() - dt.timedelta(days=1 if utc().hour < 10 else 0)
+    return utcnow.strftime("%Y/%m/%d")
+
+
 class Params(AutoplotParams):
     """Request parameters."""
 
@@ -108,9 +114,7 @@ class Params(AutoplotParams):
     ] = "12z"
     date: Annotated[
         dt.date,
-        DateArg(
-            label="Date of Interest:", default=lambda: f"{utc():%Y/%m/%d}"
-        ),
+        DateArg(label="Date of Interest:", default=get_latest12z),
     ]
 
 

@@ -315,7 +315,7 @@ def fetch_daily(environ: dict, cols: list[str | LiteralString]):
         if key not in cols:
             continue
         # Do the work
-        df[key] = convert_value(df[col].values, "degC", "degF")
+        df[key] = convert_value(df[col].to_numpy(), "degC", "degF")
         df[f"{key}_f"] = df[f"{col.replace('_qc', '')}_f"]
 
     if "speed" in cols:
@@ -328,7 +328,7 @@ def fetch_daily(environ: dict, cols: list[str | LiteralString]):
         # SoilVue 10 data
         for depth in SV_DEPTHS:
             df[f"sv_t{depth}"] = convert_value(
-                df[f"sv_t{depth}_qc"].values, "degC", "degF"
+                df[f"sv_t{depth}_qc"].to_numpy(), "degC", "degF"
             )
             # Copy
             df[f"sv_vwc{depth}"] = df[f"sv_vwc{depth}_qc"]
@@ -338,7 +338,9 @@ def fetch_daily(environ: dict, cols: list[str | LiteralString]):
         for col in list(cols):
             lookup_col = f"{col}_qc"
             if col.startswith("sv_r") and lookup_col in df.columns:
-                df[col] = convert_value(df[lookup_col].values, "degC", "degF")
+                df[col] = convert_value(
+                    df[lookup_col].to_numpy(), "degC", "degF"
+                )
                 cols.remove(col)
             elif col.startswith("sv_vwc") and lookup_col in df.columns:
                 df[col] = df[lookup_col]
@@ -381,7 +383,7 @@ def fetch_hourly(environ: dict, cols: list):
     if environ["qcflags"]:
         newcols = list(cols[:2])
         for col in cols[2:]:
-            newcols.extend([col, f"{col}_f"])  # type: ignore
+            newcols.extend([col, f"{col}_f"])
         cols = newcols
 
     table = "sm_hourly"
@@ -498,14 +500,14 @@ def fetch_hourly(environ: dict, cols: list):
         if key not in cols:
             continue
         # Do the work
-        df[key] = convert_value(df[col].values, "degC", "degF")
+        df[key] = convert_value(df[col].to_numpy(), "degC", "degF")
         df[f"{key}_f"] = df[f"{col.replace('_qc', '')}_f"]
 
     if "sv" in cols:
         # SoilVue 10 data
         for depth in SV_DEPTHS:
             df[f"sv_t{depth}"] = convert_value(
-                df[f"sv_t{depth}_qc"].values, "degC", "degF"
+                df[f"sv_t{depth}_qc"].to_numpy(), "degC", "degF"
             )
             # Copy
             df[f"sv_vwc{depth}"] = df[f"sv_vwc{depth}_qc"]
@@ -516,7 +518,9 @@ def fetch_hourly(environ: dict, cols: list):
             if f"{col}_qc" not in df.columns:
                 continue
             if col.startswith("sv_t"):
-                df[col] = convert_value(df[f"{col}_qc"].values, "degC", "degF")
+                df[col] = convert_value(
+                    df[f"{col}_qc"].to_numpy(), "degC", "degF"
+                )
             elif col.startswith("sv_vwc"):
                 # Copy
                 df[col] = df[f"{col}_qc"]
@@ -529,14 +533,14 @@ def fetch_hourly(environ: dict, cols: list):
         df["speed"] = df["ws_mph_qc"]
 
     if "et" in cols:
-        df["et"] = convert_value(df["etalfalfa_qc"].values, "mm", "inch")
+        df["et"] = convert_value(df["etalfalfa_qc"].to_numpy(), "mm", "inch")
 
     overwrite = (
         "bp_mb lwmv_1 lwmv_2 lwmdry_1_tot lwmcon_1_tot lwmwet_1_tot "
         "lwmdry_2_tot lwmcon_2_tot lwmwet_2_tot bpres_avg"
     ).split()
     for col in overwrite:
-        if col in cols:
+        if col in cols and f"{col}_qc" in df.columns:
             # Overwrite
             df[col] = df[f"{col}_qc"]
 
@@ -600,12 +604,12 @@ def fetch_inversion(environ: dict, cols: list):
     }
     for key, col in tc.items():
         # Do the work
-        df[key] = convert_value(df[col].values, "degC", "degF")
+        df[key] = convert_value(df[col].to_numpy(), "degC", "degF")
         df[f"{key}_f"] = df[f"{col.replace('_qc', '')}_f"]
 
-    df["speed"] = convert_value(df["ws_ms_avg_qc"].values, "mps", "mph")
+    df["speed"] = convert_value(df["ws_ms_avg_qc"].to_numpy(), "mps", "mph")
     df["speed_f"] = df["ws_ms_avg_f"]
-    df["gust"] = convert_value(df["ws_ms_max_qc"].values, "mps", "mph")
+    df["gust"] = convert_value(df["ws_ms_max_qc"].to_numpy(), "mps", "mph")
     df["gust_f"] = df["ws_ms_max_f"]
 
     return df, cols
