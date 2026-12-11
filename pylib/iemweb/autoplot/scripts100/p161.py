@@ -211,5 +211,5 @@ def plotter(ctx: Params):
     ax.set_xlim(df.index.min() - 0.5, df.index.max() + 0.5)
     avgv = df["count"].mean()
     ax.axhline(avgv)
-    ax.text(df.index.max() + 1, avgv, f"{avgv:1f}")
+    ax.text(df.index.max() + 1, avgv, f"{avgv:.1f}")
     return fig, df
