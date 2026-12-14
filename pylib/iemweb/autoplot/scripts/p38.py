@@ -109,11 +109,17 @@ def plotter(ctx: Params):
         )
     if df.empty:
         raise NoDataFound("No Data Found.")
+    # Create a padded dataframe so to get 7 day period more accurate
+    padded = pd.concat([df.iloc[-3:], df, df.iloc[:3]], ignore_index=True)
     for col in ["max", "min", "avg"]:
-        df[f"{col}_{climo}_smooth"] = (
-            df[f"{col}_{climo}"]
+        padded[f"{col}_{climo}_smooth"] = (
+            padded[f"{col}_{climo}"]
             .rolling(window=7, min_periods=1, center=True)
             .mean()
+        )
+        # Copy back into the original dataframe
+        df[f"{col}_{climo}_smooth"] = (
+            padded[f"{col}_{climo}_smooth"].iloc[3:-3].values
         )
     df["best"] = df["era5land_srad"].fillna(df["hrrr_srad"])
     # hack for leap day here
