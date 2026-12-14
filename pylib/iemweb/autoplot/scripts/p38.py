@@ -87,7 +87,9 @@ def plotter(ctx: Params):
                 SELECT sday,
                 max({climo}),
                 min({climo}),
-                avg({climo})
+                avg({climo}),
+                percentile_cont(0.5) WITHIN GROUP (ORDER by {climo})
+                as median
                 from alldata where
                 station = :station and {climo} is not null
                 GROUP by sday),
@@ -96,7 +98,8 @@ def plotter(ctx: Params):
                 hrrr_srad
                 from alldata WHERE station = :station and year = :year)
             SELECT a.sday, a.max as max_{climo}, a.min as min_{climo},
-            a.avg as avg_{climo}, o.day, o.narr_srad, o.merra_srad,
+            a.avg as avg_{climo}, a.median as median_{climo},
+            o.day, o.narr_srad, o.merra_srad,
             o.hrrr_srad, o.era5land_srad
             from agg a LEFT JOIN obs o on (a.sday = o.sday)
             ORDER by a.sday ASC
@@ -111,7 +114,7 @@ def plotter(ctx: Params):
         raise NoDataFound("No Data Found.")
     # Create a padded dataframe so to get 7 day period more accurate
     padded = pd.concat([df.iloc[-3:], df, df.iloc[:3]], ignore_index=True)
-    for col in ["max", "min", "avg"]:
+    for col in ["max", "min", "avg", "median"]:
         padded[f"{col}_{climo}_smooth"] = (
             padded[f"{col}_{climo}"]
             .rolling(window=7, min_periods=1, center=True)
@@ -146,6 +149,12 @@ def plotter(ctx: Params):
         df[f"avg_{climo}_smooth"],
         color="k",
         label=f"{climo.split('_')[0]} Average",
+    )
+    ax.plot(
+        xaxis,
+        df[f"median_{climo}_smooth"],
+        color="r",
+        label=f"{climo.split('_')[0]} Median",
     )
     if not np.isnan(df[varname].max()):
         ax.scatter(
