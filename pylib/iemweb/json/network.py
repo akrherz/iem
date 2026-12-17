@@ -34,7 +34,6 @@ network=IA_ASOS,IA_DCP
 import json
 import re
 from collections.abc import Callable
-from datetime import date
 from typing import Annotated
 
 from pydantic import Field, model_validator
@@ -84,14 +83,6 @@ def get_mckey(environ: dict) -> str:
     return f"json/network/{','.join(query.network)}/{query.only_online}"
 
 
-def json_default(value):
-    """Support datetime serialization."""
-    # datetime is instance of date
-    if isinstance(value, date):
-        return value.isoformat()
-    raise TypeError(f"Cannot serialize {type(value).__name__} to JSON")
-
-
 @iemapp(
     memcachekey=get_mckey,
     content_type="application/json",
@@ -130,7 +121,19 @@ def application(environ: dict, start_response: Callable):
         station_threading a on (s.iemid = a.iemid) WHERE
         s.network = any(:networks) GROUP by a.iemid
     )
-    SELECT s.*, ST_x(geom) as lon, ST_y(geom) as lat,
+    SELECT s.id, s.synop, s.name, s.state, s.country, s.elevation,
+    s.network, s.online, s.params, s.county, s.plot_name, s.climate_site,
+    s.remote_id, s.wfo,
+    to_char(s.archive_begin at time zone 'UTC', 'YYYY-MM-DDTHH24:MI:SSZ')
+        as archive_begin,
+    to_char(s.archive_end at time zone 'UTC', 'YYYY-MM-DDTHH24:MI:SSZ')
+        as archive_end,
+    to_char(s.modified at time zone 'UTC', 'YYYY-MM-DDTHH24:MI:SSZ')
+        as modified,
+    s.tzname, s.iemid, s.metasite, s.sigstage_action, s.sigstage_minor,
+    s.sigstage_moderate, s.sigstage_major, s.ugc_county, s.ugc_zone,
+    s.ncdc81, s.temp24_hour, s.precip24_hour, s.ncei91, s.wigos,
+    ST_x(geom) as lon, ST_y(geom) as lat,
     a.attrs, a.attr_values, m.threading_sources,
     m.threading_begin_dates, m.threading_end_dates
     from stations s
@@ -165,6 +168,6 @@ def application(environ: dict, start_response: Callable):
                 td.append({"iemid": i, "begin_date": s, "end_date": e})
 
             data["stations"].append(entry)
-    payload = json.dumps(data, default=json_default)
+    payload = json.dumps(data)
     start_response("200 OK", [("Content-type", "application/json")])
     return payload
