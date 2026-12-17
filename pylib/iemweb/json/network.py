@@ -29,6 +29,10 @@ Return IA_ASOS and IA_DCP sites
 https://mesonet.agron.iastate.edu/json/network.py?\
 network=IA_ASOS,IA_DCP
 
+Provide the IEM Long Term Climate sites for Iowa
+
+https://mesonet.agron.iastate.edu/json/network.py?network=IACLIMATE
+
 """
 
 import json
@@ -114,8 +118,11 @@ def application(environ: dict, start_response: Callable):
         s.network = any(:networks) GROUP by a.iemid
     ), mythreading as (
         SELECT a.iemid, array_agg(source_iemid) as threading_sources,
-        array_agg(begin_date) as threading_begin_dates,
-        array_agg(coalesce(end_date, 'TOMORROW'::date))
+        array_agg(to_char(begin_date, 'YYYY-MM-DD')
+        ORDER by begin_date ASC) as threading_begin_dates,
+        array_agg(coalesce(to_char(end_date, 'YYYY-MM-DD'),
+            to_char('TOMORROW'::date, 'YYYY-MM-DD'))
+            ORDER by begin_date ASC)
             as threading_end_dates
         from stations s JOIN
         station_threading a on (s.iemid = a.iemid) WHERE
