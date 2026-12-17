@@ -46,7 +46,7 @@ jobs:
         set -e
         sudo ln -s `pwd` /opt/iem
         sudo mkdir -p /mesonet/ldmdata/
-        wget -q http://mesonet.agron.iastate.edu/pickup/ci_msinc.tgz
+        wget -q http://iem.weather.im/pickup/ci_msinc.tgz
         sudo tar -C / -xzf ci_msinc.tgz
 
     - name: Run map2img
