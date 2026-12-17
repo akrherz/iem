@@ -117,9 +117,11 @@ def application(environ: dict, start_response: Callable):
         station_attributes a on (s.iemid = a.iemid) WHERE
         s.network = any(:networks) GROUP by a.iemid
     ), mythreading as (
-        SELECT a.iemid, array_agg(source_iemid) as threading_sources,
+        SELECT a.iemid,
+        array_agg(source_iemid ORDER by begin_date ASC)
+            as threading_sources,
         array_agg(to_char(begin_date, 'YYYY-MM-DD')
-        ORDER by begin_date ASC) as threading_begin_dates,
+            ORDER by begin_date ASC) as threading_begin_dates,
         array_agg(coalesce(to_char(end_date, 'YYYY-MM-DD'),
             to_char('TOMORROW'::date, 'YYYY-MM-DD'))
             ORDER by begin_date ASC)
