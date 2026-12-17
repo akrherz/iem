@@ -54,7 +54,7 @@ class Schema(CGIModel):
     network: Annotated[
         ListOrCSVType,
         Field(
-            default_factory=list,
+            default_factory=lambda: ["IA_ASOS"],
             description=(
                 "IEM network identifiers(s) to query, up to 10 at a time"
             ),
