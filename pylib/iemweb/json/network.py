@@ -133,11 +133,11 @@ def application(environ: dict, start_response: Callable):
     SELECT s.id, s.synop, s.name, s.state, s.country, s.elevation,
     s.network, s.online, s.params, s.county, s.plot_name, s.climate_site,
     s.remote_id, s.wfo,
-    to_char(s.archive_begin at time zone 'UTC', 'YYYY-MM-DDTHH24:MI:SSZ')
+    to_char(s.archive_begin at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SSZ')
         as archive_begin,
-    to_char(s.archive_end at time zone 'UTC', 'YYYY-MM-DDTHH24:MI:SSZ')
+    to_char(s.archive_end at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SSZ')
         as archive_end,
-    to_char(s.modified at time zone 'UTC', 'YYYY-MM-DDTHH24:MI:SSZ')
+    to_char(s.modified at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SSZ')
         as modified,
     s.tzname, s.iemid, s.metasite, s.sigstage_action, s.sigstage_minor,
     s.sigstage_moderate, s.sigstage_major, s.ugc_county, s.ugc_zone,
