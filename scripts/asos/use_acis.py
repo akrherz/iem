@@ -1,5 +1,7 @@
 """
 Sync ACIS content to IEM Access for the ASOS sites.
+
+Called for a single state during the RUN_CLIMODAT_STATE.sh workflow.
 """
 
 import sys
@@ -156,7 +158,7 @@ def do(meta, acis_station, interactive):
                 (meta["iemid"], day),
             )
         cursor.execute(
-            f"UPDATE summary_{day:%Y} SET {','.join(work)} "
+            f"UPDATE summary_{day:%Y} SET {','.join(work)} "  # type: ignore
             "WHERE iemid = %s and day = %s",
             (*args, meta["iemid"], day),
         )

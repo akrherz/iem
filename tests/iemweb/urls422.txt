@@ -86,6 +86,10 @@
 /iemre/multiday.py?sdate=2025-01-01&edate=2025-01-02&lon=-140&lat=10
 /json/nwstext_center_date.py?center=KDMX
 /json/nwstext.py?product_id=202522160452-KDMX-FXUS63-AFDDMX
+/json/network.py?network=%20
+/json/network.py?network=,%20
+/json/network.py?network=AAA,BBB,CCC,DDD,EEE,FFF,GGG,HHH,III,JJJ,KKK
+/json/network.py?network=IA%20BOGUS
 /json/prism.py?lat=-140&lon=35&valid=2024-01-01
 /json/prism.py?lat=-140&lon=35
 /json/prism.py?lat=38.64293560387211&lon=-90.3077262041419&sdate=2025-07-22&edate=2024-08-10

@@ -62,7 +62,11 @@ def process(dt: date):
                 data, mask=(data < -9000), fill_value=np.nan
             )
             LOG.info(
-                "%s min: %s max: %s", varname, np.nanmin(data), np.nanmax(data)
+                "%s %s min: %s max: %s",
+                f"{dt:%Y-%m-%d}",
+                varname,
+                np.nanmin(data),
+                np.nanmax(data),
             )
         with ncopen(
             f"/mesonet/data/prism/{dt:%Y}_daily.nc", "a", timeout=600
