@@ -206,7 +206,7 @@ ProxyPass /cache http://127.0.0.1:9081/cache
 <Proxy "balancer://archive_cluster">
     # Should be able to connect fast, but sometimes reads lag
     BalancerMember "http://iem-archive.local" connectiontimeout=5 timeout=30 retry=30
-    BalancerMember "http://iem-archive-backup.local" status=+H
+    BalancerMember "http://iem-archive-backup.local" connectiontimeout=5 timeout=30 retry=30 status=+H
     ProxySet failontimeout=On
 </Proxy>
 
