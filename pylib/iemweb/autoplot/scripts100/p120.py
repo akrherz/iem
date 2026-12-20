@@ -104,7 +104,7 @@ def plotter(ctx: Params):
  DOY Date    <%s  <%s  <%s  <%s
 """ % (
         date.today().strftime("%d %b %Y"),
-        max([bs, date(ctx.syear, 1, 1)]),
+        max([bs.date(), date(ctx.syear, 1, 1)]),
         min([date.today(), date(ctx.eyear - 1, 12, 31)]),
         ctx.sname,
         thresholds[0] + 1,
@@ -129,10 +129,10 @@ def plotter(ctx: Params):
         )
 
     title = "Frequency of Last Spring Temperature"
-    subtitle = "%s %s (%s-%s)" % (
+    subtitle = "%s %s (%s to %s)" % (
         station,
         ctx["_nt"].sts[station]["name"],
-        max([bs, date(ctx.syear, 1, 1)]),
+        max([bs.date(), date(ctx.syear, 1, 1)]),
         min([date.today(), date(ctx.eyear - 1, 12, 31)]),
     )
     (fig, ax) = figure_axes(title=title, subtitle=subtitle, apctx=ctx)
