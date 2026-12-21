@@ -264,9 +264,7 @@ def sday_handler(value: str, arg: dict):
     vmin = arg.get("min", "0101")
     vmax = arg.get("max", "1231")
     # validated Params hand us a date (year 2000), legacy URLs had yyyy-mm-dd
-    if re.match(r"^\d{4}-\d{2}-\d{2}", value):
-        value = f"{value[5:7]}{value[8:10]}"
-    elif value.find("/") > -1:
+    if re.match(r"^\d{4}[-/]\d{2}[-/]\d{2}", value):
         value = f"{value[5:7]}{value[8:10]}"
     if not SDAY_RE.match(value):
         raise BadWebRequest(f"Invalid sdate format {value}")
@@ -828,11 +826,11 @@ plot type.</p>
             ],
             index_col="dt",
         )
-    for dt, row in df.iterrows():
+    for row in df.itertuples(index=True):
         s += (
             f'<li><strong><a href="/onsite/features/cat.php?'
-            f'day={dt:%Y-%m-%d}">'
-            f"{dt:%d %b %Y}</a></strong>: {escape(row['title'])}</li>\n"
+            f'day={row[0]:%Y-%m-%d}">'
+            f"{row[0]:%d %b %Y}</a></strong>: {escape(row.title)}</li>\n"
         )
     s += "</ul>"
     return Markup(s)

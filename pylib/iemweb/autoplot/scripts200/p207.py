@@ -10,9 +10,8 @@ presents a number of tunables including:
     it is good to attempt to add zeros in to keep the reports from bleeding
     into areas that did not receive snow.</li>
     <li>You can pick which
-    <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.Rbf.html">SciPy.interpolate.Rbf</a>
-    function to use.  The radius in the function shown equals the grid cell
-    size used for the analysis.</li>
+    <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.RBFInterpolator.html">SciPy.interpolate.RBFInterpolator</a>
+    kernel to use.</li>
     <li>You can optionally include any NWS COOP reports that were processed
     by the IEM over the time period that you specified.</li>
 </ul>
@@ -38,7 +37,7 @@ from pyiem.plot import MapPlot
 from pyiem.plot.colormaps import nwsice, nwssnow
 from pyiem.reference import EPSG
 from pyproj import Transformer
-from scipy.interpolate import Rbf
+from scipy.interpolate import RBFInterpolator
 from shapely.geometry import Point
 
 from iemweb.autoplot.description import (
@@ -150,7 +149,7 @@ class Params(AutoplotParams):
         str,
         SelectArg(
             options=PDICT2,
-            label="Which SciPy.interpolate.Rbf function to use? r=grid size",
+            label="Which SciPy.interpolate.RBFInterpolator kernel to use?",
         ),
     ] = "linear"
     z: Annotated[
@@ -350,10 +349,15 @@ def compute_grid_bounds(ctx: Params, csector):
         cwa=(ctx.wfo if len(ctx.wfo) == 3 else ctx.wfo[1:]),
         axisbg="white",
     )
-    [xmin, xmax, ymin, ymax] = mp.panels[0].get_extent(EPSG[2163])
+    panel = mp.panels[0]
+    xmin, xmax, ymin, ymax = panel.get_extent()
+    transformer = Transformer.from_crs(panel.crs, EPSG[2163], always_xy=True)
+    xmin, ymin, xmax, ymax = transformer.transform_bounds(
+        xmin, ymin, xmax, ymax
+    )
     mp.close()
 
-    buffer = 20000.0  # km
+    buffer = 20000.0  # metres
     return [
         xmin - buffer,  # minx
         ymin - buffer,  # miny
@@ -407,11 +411,11 @@ def add_zeros(df: pd.DataFrame, ctx: Params):
                     .to_numpy()
                 )
 
-            for _, row in cand_gdf.loc[~has_obs, ["x", "y"]].iterrows():
-                (lon, lat) = T2163_4326.transform(row["x"], row["y"])
+            for row in cand_gdf.loc[~has_obs, ["x", "y"]].itertuples():
+                (lon, lat) = T2163_4326.transform(row.x, row.y)
                 newrows.append(
                     {
-                        "geo": Point(row["x"], row["y"]),
+                        "geo": Point(row.x, row.y),  # type: ignore
                         "lon": lon,
                         "lat": lat,
                         "val": 0,
@@ -426,15 +430,15 @@ def add_zeros(df: pd.DataFrame, ctx: Params):
             df = pd.concat(
                 (
                     df,
-                    gpd.GeoDataFrame(newrows, geometry="geo", crs=EPSG[2163]),  # type: ignore
+                    gpd.GeoDataFrame(newrows, geometry="geo", crs=EPSG[2163]),
                 ),
                 ignore_index=True,
                 sort=False,
             )
         else:
-            df = gpd.GeoDataFrame(newrows, geometry="geo", crs=EPSG[2163])  # type: ignore
+            df = gpd.GeoDataFrame(newrows, geometry="geo", crs=EPSG[2163])
         # Ensure we end up with val being float
-        df["val"] = pd.to_numeric(df["val"])  # type: ignore
+        df["val"] = pd.to_numeric(df["val"])
     # compute a cell index for each row
     df["xcell"] = ((df["geo"].x - ctx["bnds2163"][0]) / cellsize).astype(int)
     df["ycell"] = ((df["geo"].y - ctx["bnds2163"][1]) / cellsize).astype(int)
@@ -460,19 +464,41 @@ def do_analysis(df: pd.DataFrame, ctx: Params):
     )
     if df2.empty:
         raise NoDataFound("No Data Found.")
+    if len(df2.index) == 1:
+        raise NoDataFound(
+            "Analysis requires observations at at "
+            "least two distinct locations."
+        )
     sz = ctx.sz * 1000.0
     # Introduce some jitter
     xi = np.arange(ctx["bnds2163"][0], ctx["bnds2163"][2] + sz, sz / 1.9)
     yi = np.arange(ctx["bnds2163"][1], ctx["bnds2163"][3] + sz, sz / 1.9)
     xi, yi = np.meshgrid(xi, yi)
     lons, lats = T2163_4326.transform(xi, yi)
-    gridder = Rbf(
-        df2["level_0"].values,
-        df2["level_1"].values,
-        df2["val"].values,
-        function=ctx.f,
+    points = np.column_stack(
+        (df2["level_0"].to_numpy(), df2["level_1"].to_numpy())
     )
-    vals = gridder(xi, yi)
+    kernel = {
+        "inverse": "inverse_multiquadric",
+        "thin_plate": "thin_plate_spline",
+    }.get(ctx.f, ctx.f)
+    epsilon = None
+    if ctx.f in {"multiquadric", "inverse", "gaussian"}:
+        # Rbf divides distances by epsilon; RBFInterpolator multiplies by it.
+        edges = np.ptp(points, axis=0)
+        edges = edges[edges > 0]
+        epsilon = 1.0 / np.power(
+            np.prod(edges) / len(points), 1.0 / len(edges)
+        )
+    gridder = RBFInterpolator(  # type: ignore
+        points,
+        df2["val"].to_numpy(),
+        kernel=kernel,
+        epsilon=epsilon,
+        degree=-1,
+    )
+    queries = np.column_stack((xi.ravel(), yi.ravel()))
+    vals = gridder(queries).reshape(xi.shape)
     vals[np.isnan(vals)] = 0
     vals[vals < 0] = 0
     # Apply a smoother
@@ -552,7 +578,7 @@ def plotter(ctx: Params):
         subtitle=(
             f"{obcnt:.0f} reports over past {ctx.hours:.0f} hours "
             f"till {endts:%d %b %Y %I:%M %p}, "
-            f"grid size: {ctx.sz:.0f}km, Rbf: {ctx.f}"
+            f"grid size: {ctx.sz:.0f}km, RBFInterpolator: {ctx.f}"
         ),
     )
     if len(vals) > 1 and df2["val"].max() > 0 and ctx.p in ["both", "contour"]:

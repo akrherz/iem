@@ -90,6 +90,8 @@ class AutoplotParams(BaseModel):
                 try:
                     if "-" in val:
                         data[key] = datetime.strptime(val[:10], "%Y-%m-%d")
+                    elif "/" in val:
+                        data[key] = datetime.strptime(val[:10], "%Y/%m/%d")
                     else:
                         data[key] = datetime.strptime(f"2000{val}", "%Y%m%d")
                     data[key] = data[key].date()
