@@ -5,6 +5,8 @@ Return to `API Services </api/#json>`_
 Changelog
 ---------
 
+- 2026-12-22: Added `networkclass` string parameter allowing you to retrieve
+  station info for all stations within the specified network class.
 - 2026-12-17: A significant rewrite of this service was done as to support
   downstream library usage.  The response structure was preserved, but a lot of
   additional metadata was included.  This remains outside of IEM `/api/`
@@ -33,6 +35,10 @@ Provide the IEM Long Term Climate sites for Iowa
 
 https://mesonet.agron.iastate.edu/json/network.py?network=IACLIMATE
 
+Provide all stations within the IEM network classes containing COOP
+
+https://mesonet.agron.iastate.edu/json/network.py?networkclass=COOP
+
 """
 
 import json
@@ -54,6 +60,16 @@ class Schema(CGIModel):
     """See how we are called."""
 
     callback: CALLBACK_FIELD = None
+    networkclass: Annotated[
+        str | None,
+        Field(
+            description=(
+                "This is generally a wildcard match against a class of "
+                "IEM network identifiers."
+            ),
+            pattern=r"^(ASOS|CLIMATE|RWIS|COCRAHS|COOP|DCP)$",
+        ),
+    ] = None
     network: Annotated[
         ListOrCSVType,
         Field(
@@ -84,7 +100,12 @@ class Schema(CGIModel):
 def get_mckey(environ: dict) -> str:
     """Return the memcache key for this request."""
     query: Schema = environ["_cgimodel_schema"]
-    return f"json/network/{','.join(query.network)}/{query.only_online}"
+    nstr = (
+        query.networkclass
+        if query.networkclass is not None
+        else ",".join(query.network)
+    )
+    return f"json/network/{nstr}/{query.only_online}"
 
 
 @iemapp(
@@ -101,6 +122,7 @@ def application(environ: dict, start_response: Callable):
     data = json_response_dict(
         {
             "networks": query.network,
+            "networkclass": query.networkclass,
             "only_online": query.only_online,
             "stations": [],
         }
@@ -108,6 +130,9 @@ def application(environ: dict, start_response: Callable):
     online_extra = ""
     if query.only_online:
         online_extra = "AND online = true"
+    netfilter = "network = ANY(:networks)"
+    if query.networkclass is not None:
+        netfilter = "network ~* :networkclass"
     with get_sqlalchemy_conn("mesosite", rw=False) as conn:
         res = conn.execute(
             sql_helper(
@@ -129,7 +154,7 @@ def application(environ: dict, start_response: Callable):
             as threading_end_dates
         from stations s JOIN
         station_threading a on (s.iemid = a.iemid) WHERE
-        s.network = any(:networks) GROUP by a.iemid
+        {netfilter} GROUP by a.iemid
     )
     SELECT s.id, s.synop, s.name, s.state, s.country, s.elevation,
     s.network, s.online, s.params, s.county, s.plot_name, s.climate_site,
@@ -149,13 +174,15 @@ def application(environ: dict, start_response: Callable):
     from stations s
     LEFT JOIN myattrs a on (s.iemid = a.iemid)
     LEFT JOIN mythreading m on (s.iemid = m.iemid)
-    WHERE network = any(:networks) {online_extra} ORDER by name ASC
+    WHERE {netfilter} {online_extra} ORDER by name ASC
 
         """,
                 online_extra=online_extra,
+                netfilter=netfilter,
             ),
             {
                 "networks": query.network,
+                "networkclass": query.networkclass,
             },
         )
         for row in res.mappings():
