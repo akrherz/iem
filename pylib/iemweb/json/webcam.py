@@ -33,7 +33,8 @@ class Schema(CGIModel):
 
     cid: Annotated[str, Field(description="Camera ID")] = "ISUC-006"
     date: Annotated[
-        str | None, Field(description="Date in YYYYMMDD format")
+        str | None,
+        Field(pattern=r"^\d{8}$", description="Date in YYYYMMDD format"),
     ] = None
     end_ts: Annotated[
         str, Field(pattern=r"^\d{12}$", description="End Timestamp in UTC")
