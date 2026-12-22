@@ -300,7 +300,12 @@ def run(query: Schema):
 
 def get_mcexpire(environ: dict) -> int:
     """Compute the cache expiration time."""
-    return 15 if environ["ts"] is None else 600
+    query: Schema = environ["_cgimodel_schema"]
+    expiration = 15
+    # If ets is set and ets is old enough, set a larger expiration time
+    if query.ets is not None and (utc() - query.ets).total_seconds() > 600:
+        expiration = 600
+    return expiration
 
 
 def get_mckey(environ):
