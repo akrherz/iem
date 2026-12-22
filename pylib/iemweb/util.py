@@ -11,7 +11,7 @@ from pyiem.webutil import error_log
 from TileCache import InvalidTMSRequest
 from TileCache.Service import wsgiHandler
 
-from iemweb import CONTENT_TYPES
+from iemweb import CT_GEOJSON
 
 MONTH_DICT = {
     "year": "Calendar Year",
@@ -123,7 +123,7 @@ def get_ct(environ: dict) -> str:
     if fmt in ("json", "geojson") and environ.get("callback"):
         return "application/javascript; charset=utf-8"
     if fmt == "geojson":
-        return CONTENT_TYPES.GEOJSON
+        return CT_GEOJSON
     if fmt == "json":
         return "application/json; charset=utf-8"
     if fmt == "csv":

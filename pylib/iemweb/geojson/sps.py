@@ -38,7 +38,7 @@ from pyiem.util import utc
 from pyiem.web.fields import CALLBACK_FIELD
 from pyiem.webutil import CGIModel, iemapp
 
-from iemweb import CONTENT_TYPES
+from iemweb import CT_GEOJSON
 from iemweb.util import json_response_dict
 
 
@@ -115,10 +115,10 @@ def get_mckey(environ: dict) -> str:
     memcachekey=get_mckey,
     memcacheexpire=15,
     cache_control=15,
-    content_type=CONTENT_TYPES.GEOJSON,
+    content_type=CT_GEOJSON,
 )
 def application(environ: dict, start_response):
     """Do Main"""
     res = run(environ["valid"])
-    start_response("200 OK", [("Content-type", CONTENT_TYPES.GEOJSON)])
+    start_response("200 OK", [("Content-type", CT_GEOJSON)])
     return res

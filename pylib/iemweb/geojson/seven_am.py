@@ -48,7 +48,7 @@ from pyiem.util import utc
 from pyiem.web.fields import CALLBACK_FIELD
 from pyiem.webutil import CGIModel, iemapp
 
-from iemweb import CONTENT_TYPES
+from iemweb import CT_GEOJSON
 from iemweb.util import json_response_dict
 
 
@@ -253,7 +253,7 @@ def run_cocorahs(ts: datetime):
     memcachekey=lambda x: f"/geojson/7am/{x['dt']}/{x['group']}",
     memcacheexpire=120,
     cache_control=120,
-    content_type=CONTENT_TYPES.GEOJSON,
+    content_type=CT_GEOJSON,
 )
 def application(environ, start_response):
     """Do Workflow"""
@@ -262,5 +262,5 @@ def application(environ, start_response):
     ts = utc(dt.year, dt.month, dt.day, 12)
 
     res = router(group, ts)
-    start_response("200 OK", [("Content-type", CONTENT_TYPES.GEOJSON)])
+    start_response("200 OK", [("Content-type", CT_GEOJSON)])
     return res
