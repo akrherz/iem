@@ -34,6 +34,7 @@ from pyiem.web.fields import CALLBACK_FIELD
 from pyiem.webutil import CGIModel, iemapp
 from sqlalchemy.engine import Connection
 
+from iemweb import CONTENT_TYPES
 from iemweb.util import json_response_dict
 
 
@@ -119,7 +120,7 @@ def run(dt: date, conn: Connection):
     schema=Schema,
     memcachekey=lambda x: f"/geojson/coopobs/{x['valid']}",
     memcacheexpire=300,
-    content_type="application/vnd.geo+json",
+    content_type=CONTENT_TYPES.GEOJSON,
 )
 def application(environ, start_response):
     """Do Workflow"""
@@ -127,5 +128,5 @@ def application(environ, start_response):
 
     with get_sqlalchemy_conn("iem") as conn:
         res = run(dt, conn)
-    start_response("200 OK", [("Content-type", "application/vnd.geo+json")])
+    start_response("200 OK", [("Content-type", CONTENT_TYPES.GEOJSON)])
     return res

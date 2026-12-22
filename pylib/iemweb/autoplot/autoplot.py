@@ -43,6 +43,7 @@ from pyiem.webutil import (
 from pymemcache.client import Client
 from pymemcache.exceptions import MemcacheIllegalInputError
 
+from iemweb import CONTENT_TYPES
 from iemweb.autoplot.description import describe
 from iemweb.autoplot.meta import import_script
 
@@ -126,7 +127,7 @@ def get_response_headers(status, fmt):
     elif fmt == "js":
         ctype = "application/javascript"
     elif fmt == "geojson":
-        ctype = "application/vnd.geo+json"
+        ctype = CONTENT_TYPES.GEOJSON
     elif fmt == "svg":
         ctype = "image/svg+xml"
     elif fmt == "pdf":

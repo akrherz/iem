@@ -62,6 +62,7 @@ from pyiem.web.fields import (
 )
 from pyiem.webutil import CGIModel, iemapp
 
+from iemweb import CONTENT_TYPES
 from iemweb.util import json_response_dict, vtec_year_cache_control
 
 
@@ -273,7 +274,7 @@ def get_mckey(environ: dict) -> str:
 @iemapp(
     schema=Schema,
     help=__doc__,
-    content_type="application/vnd.geo+json",
+    content_type=CONTENT_TYPES.GEOJSON,
     memcacheexpire=3600,
     memcachekey=get_mckey,
     cache_control=vtec_year_cache_control,
@@ -290,5 +291,5 @@ def application(environ, start_response):
         else:
             res = run(query)
 
-    start_response("200 OK", [("Content-type", "application/vnd.geo+json")])
+    start_response("200 OK", [("Content-type", CONTENT_TYPES.GEOJSON)])
     return res

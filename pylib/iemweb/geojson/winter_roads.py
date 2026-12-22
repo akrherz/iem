@@ -18,6 +18,7 @@ from pyiem.web.fields import CALLBACK_FIELD
 from pyiem.webutil import CGIModel, iemapp
 from sqlalchemy.engine import Connection
 
+from iemweb import CONTENT_TYPES
 from iemweb.util import json_response_dict
 
 
@@ -64,11 +65,11 @@ def run(conn: Connection) -> str:
     schema=Schema,
     memcachekey="/geojson/winter_roads.geojson",
     memcacheexpire=120,
-    content_type="application/vnd.geo+json",
+    content_type=CONTENT_TYPES.GEOJSON,
 )
 def application(_environ, start_response):
     """Main Workflow"""
     with get_sqlalchemy_conn("postgis") as conn:
         res = run(conn)
-    start_response("200 OK", [("Content-type", "application/vnd.geo+json")])
+    start_response("200 OK", [("Content-type", CONTENT_TYPES.GEOJSON)])
     return res
