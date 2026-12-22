@@ -67,6 +67,7 @@ def run(conn: Connection):
 
 @iemapp(
     memcacheexpire=86400,
+    cache_control=86400,
     memcachekey="/geojson/network.geojson",
     content_type=CONTENT_TYPES.GEOJSON,
     help=__doc__,

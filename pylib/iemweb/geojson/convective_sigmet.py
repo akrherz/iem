@@ -141,6 +141,7 @@ def run(environ: dict, conn: Connection) -> str:
 @iemapp(
     content_type=CONTENT_TYPES.GEOJSON,
     help=__doc__,
+    cache_control=300,
     schema=Schema,
 )
 def application(environ, start_response):

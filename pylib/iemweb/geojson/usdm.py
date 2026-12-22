@@ -125,6 +125,7 @@ def get_mckey(environ):
 @iemapp(
     help=__doc__,
     memcacheexpire=3600,
+    cache_control=3600,
     memcachekey=get_mckey,
     schema=Schema,
     content_type=CONTENT_TYPES.GEOJSON,

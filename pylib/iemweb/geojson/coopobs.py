@@ -120,6 +120,7 @@ def run(dt: date, conn: Connection):
     schema=Schema,
     memcachekey=lambda x: f"/geojson/coopobs/{x['valid']}",
     memcacheexpire=300,
+    cache_control=300,
     content_type=CONTENT_TYPES.GEOJSON,
 )
 def application(environ, start_response):

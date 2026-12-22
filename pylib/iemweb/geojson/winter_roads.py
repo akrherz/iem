@@ -65,6 +65,7 @@ def run(conn: Connection) -> str:
     schema=Schema,
     memcachekey="/geojson/winter_roads.geojson",
     memcacheexpire=120,
+    cache_control=120,
     content_type=CONTENT_TYPES.GEOJSON,
 )
 def application(_environ, start_response):

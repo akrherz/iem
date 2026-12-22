@@ -180,6 +180,7 @@ def get_mckey(environ: dict) -> str:
 @iemapp(
     memcachekey=get_mckey,
     memcacheexpire=3600,  # without cache invalidation, an hour is about right
+    cache_control=3600,
     content_type=CONTENT_TYPES.GEOJSON,
     help=__doc__,
     schema=Schema,

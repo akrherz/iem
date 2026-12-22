@@ -179,6 +179,7 @@ def get_mckey(environ: dict) -> str:
 @iemapp(
     help=__doc__,
     memcacheexpire=300,
+    cache_control=300,
     memcachekey=get_mckey,
     schema=Schema,
     content_type=CONTENT_TYPES.GEOJSON,

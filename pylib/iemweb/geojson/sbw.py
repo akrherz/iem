@@ -328,6 +328,7 @@ def get_mckey(environ):
     memcachekey=get_mckey,
     memcacheexpire=get_mcexpire,
     parse_times=False,
+    cache_control=get_mcexpire,
 )
 def application(environ, start_response):
     """Main Workflow"""

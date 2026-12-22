@@ -252,6 +252,7 @@ def run_cocorahs(ts: datetime):
     schema=Schema,
     memcachekey=lambda x: f"/geojson/7am/{x['dt']}/{x['group']}",
     memcacheexpire=120,
+    cache_control=120,
     content_type=CONTENT_TYPES.GEOJSON,
 )
 def application(environ, start_response):

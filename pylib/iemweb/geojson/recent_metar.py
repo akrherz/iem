@@ -154,6 +154,7 @@ def get_data(q, conn: Connection):
     content_type=get_ct,
     memcachekey=lambda req: f"/geojson/recent_metar?q={req['q']}",
     memcacheexpire=120,
+    cache_control=120,
     help=__doc__,
     schema=Schema,
 )

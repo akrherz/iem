@@ -317,6 +317,7 @@ def get_mckey(environ: dict) -> str | None:
     schema=Schema,
     parse_times=False,
     memcacheexpire=60,
+    cache_control=60,
     memcachekey=get_mckey,
 )
 def application(environ, start_response):

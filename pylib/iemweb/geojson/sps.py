@@ -114,6 +114,7 @@ def get_mckey(environ: dict) -> str:
     schema=Schema,
     memcachekey=get_mckey,
     memcacheexpire=15,
+    cache_control=15,
     content_type=CONTENT_TYPES.GEOJSON,
 )
 def application(environ: dict, start_response):

@@ -156,6 +156,7 @@ def get_mckey(environ) -> str:
 @iemapp(
     memcachekey=get_mckey,
     memcacheexpire=86400,
+    cache_control=86400,
     content_type=get_ct,
     help=__doc__,
     schema=Schema,

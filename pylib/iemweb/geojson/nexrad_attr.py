@@ -199,6 +199,7 @@ def get_mckey(environ):
     content_type=get_ct,
     memcachekey=get_mckey,
     memcacheexpire=60,
+    cache_control=60,
     default_tz="UTC",
 )
 def application(environ, start_response: Callable):

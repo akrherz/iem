@@ -374,6 +374,7 @@ def get_mckey(environ: dict) -> str:
     content_type=CONTENT_TYPES.GEOJSON,
     memcachekey=get_mckey,
     memcacheexpire=300,
+    cache_control=300,
 )
 def application(environ, start_response):
     """Go Main Go"""
