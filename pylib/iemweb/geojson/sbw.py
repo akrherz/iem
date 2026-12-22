@@ -305,6 +305,9 @@ def get_mcexpire(environ: dict) -> int:
     # If ets is set and ets is old enough, set a larger expiration time
     if query.ets is not None and (utc() - query.ets).total_seconds() > 600:
         expiration = 600
+    # If ts is set and old, even more aggressively cache it
+    if query.ts is not None and (utc() - query.ts).total_seconds() > 600:
+        expiration = 3600
     return expiration
 
 
