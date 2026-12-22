@@ -131,14 +131,13 @@ def run(valid, network):
     return json.dumps(data)
 
 
-def get_mckey(environ):
+def get_mckey(environ: dict):
     """Return a memcache key."""
-    stamp = environ["valid"]
+    query: Schema = environ["_cgimodel_schema"]
+    stamp = query.valid if query.valid is not None else query.ts
     if stamp is None:
-        stamp = environ["ts"]
-    if stamp is None:
-        return "/geojson/webcam.geojson"
-    return f"/geojson/webcam.geojson|{stamp:%Y%m%d%H%M}"
+        return f"/geojson/webcam.geojson|{query.network}"
+    return f"/geojson/webcam.geojson|{query.network}|{stamp:%Y%m%d%H%M}"
 
 
 @iemapp(
