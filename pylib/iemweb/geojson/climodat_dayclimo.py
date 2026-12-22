@@ -167,7 +167,11 @@ def get_mckey(environ: dict) -> str:
 
 
 @iemapp(
-    help=__doc__, memcacheexpire=7200, memcachekey=get_mckey, schema=Schema
+    help=__doc__,
+    memcacheexpire=7200,
+    memcachekey=get_mckey,
+    schema=Schema,
+    cache_control=7200,
 )
 def application(environ, start_response):
     """Main()"""

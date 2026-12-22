@@ -1,6 +1,6 @@
 """IEM Website Python Library."""
 
-# API shims to be removed at a later date
-from pyiem.webutil import emit_to_sidedoor, error_log  # noqa
-
 __version__ = "0.1.0"
+
+
+CT_GEOJSON = "application/geo+json"  # Believed that charset needs not set

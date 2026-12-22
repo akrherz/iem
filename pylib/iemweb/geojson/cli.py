@@ -275,6 +275,7 @@ def get_mckey(environ: dict) -> str:
     content_type=get_ct,
     memcachekey=get_mckey,
     memcacheexpire=600,  # Excessive usage
+    cache_control=600,
 )
 def application(environ: dict, start_response: Callable):
     """see how we are called"""

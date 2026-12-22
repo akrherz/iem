@@ -13,6 +13,8 @@ will be returned if the IP-based rate limit is exceeded.
 
 Changelog:
 
+- 2026-12-22: A limit of 10 networks within a single request was implemented as
+  measures to continue to stablize this service.
 - 2026-10-02: Some database performance improvements were made and initial
   monitoring indicates improved response time.
 - 2026-08-17: HTTP `OPTIONS` requests should be properly handled now.
@@ -188,7 +190,10 @@ class MyModel(CGIModel):
     network: Annotated[
         ListOrCSVType | None,
         Field(
-            description="The network to query, defaults to all networks.",
+            description=(
+                "Up to 10 specified IEM network identifiers to get all "
+                "data for the given networks."
+            ),
         ),
     ] = None
     report_type: ListOrCSVType = Field(
@@ -340,6 +345,8 @@ class MyModel(CGIModel):
     @classmethod
     def network_validator(cls, value):
         """Ensure the network is valid."""
+        if len(value) > 10:
+            raise ValueError("No more than 10 networks can be specified.")
         for network in value:
             if not NETWORK_RE.fullmatch(network):
                 raise ValueError(f"Invalid network identifier: {network}")

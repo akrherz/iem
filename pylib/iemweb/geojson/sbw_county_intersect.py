@@ -37,6 +37,8 @@ from pyiem.web.fields import (
 )
 from pyiem.webutil import CGIModel, iemapp
 
+from iemweb import CT_GEOJSON
+
 
 class Schema(CGIModel):
     """See how we are called."""
@@ -97,13 +99,14 @@ def get_mckey(environ: dict) -> str:
 @iemapp(
     schema=Schema,
     help=__doc__,
-    content_type="application/vnd.geo+json",
+    content_type=CT_GEOJSON,
     memcacheexpire=3600,
+    cache_control=3600,
     memcachekey=get_mckey,
 )
 def application(environ, start_response):
     """Main()"""
     query: Schema = environ["_cgimodel_schema"]
     res = run(query)
-    start_response("200 OK", [("Content-Type", "application/vnd.geo+json")])
+    start_response("200 OK", [("Content-Type", CT_GEOJSON)])
     return res

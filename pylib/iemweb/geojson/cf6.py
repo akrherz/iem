@@ -184,6 +184,7 @@ def get_mckey(environ: dict) -> str:
     schema=Schema,
     memcachekey=get_mckey,
     memcacheexpire=300,
+    cache_control=300,
     content_type=get_ct,
 )
 def application(environ, start_response):

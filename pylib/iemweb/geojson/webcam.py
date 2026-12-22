@@ -37,6 +37,7 @@ from pyiem.util import utc
 from pyiem.web.fields import CALLBACK_FIELD, NETWORK_FIELD
 from pyiem.webutil import CGIModel, iemapp
 
+from iemweb import CT_GEOJSON
 from iemweb.util import json_response_dict
 
 
@@ -130,14 +131,13 @@ def run(valid, network):
     return json.dumps(data)
 
 
-def get_mckey(environ):
+def get_mckey(environ: dict):
     """Return a memcache key."""
-    stamp = environ["valid"]
+    query: Schema = environ["_cgimodel_schema"]
+    stamp = query.valid if query.valid is not None else query.ts
     if stamp is None:
-        stamp = environ["ts"]
-    if stamp is None:
-        return "/geojson/webcam.geojson"
-    return f"/geojson/webcam.geojson|{stamp:%Y%m%d%H%M}"
+        return f"/geojson/webcam.geojson|{query.network}"
+    return f"/geojson/webcam.geojson|{query.network}|{stamp:%Y%m%d%H%M}"
 
 
 @iemapp(
@@ -145,7 +145,8 @@ def get_mckey(environ):
     schema=Schema,
     memcachekey=get_mckey,
     memcacheexpire=15,
-    content_type="application/vnd.geo+json",
+    cache_control=15,
+    content_type=CT_GEOJSON,
 )
 def application(environ: dict, start_response: Callable):
     """Do Main"""
@@ -153,5 +154,5 @@ def application(environ: dict, start_response: Callable):
     if stamp is None:
         stamp = environ["ts"]
     res = run(stamp, environ["network"])
-    start_response("200 OK", [("Content-type", "application/vnd.geo+json")])
+    start_response("200 OK", [("Content-type", CT_GEOJSON)])
     return res

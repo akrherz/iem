@@ -45,6 +45,7 @@ from pyiem.web.fields import CALLBACK_FIELD
 from pyiem.webutil import CGIModel, iemapp
 from sqlalchemy.engine import Connection
 
+from iemweb import CT_GEOJSON
 from iemweb.util import json_response_dict
 
 
@@ -138,13 +139,14 @@ def run(environ: dict, conn: Connection) -> str:
 
 
 @iemapp(
-    content_type="application/vnd.geo+json",
+    content_type=CT_GEOJSON,
     help=__doc__,
+    cache_control=300,
     schema=Schema,
 )
 def application(environ, start_response):
     """Do Something"""
     with get_sqlalchemy_conn("postgis") as conn:
         res = run(environ, conn)
-    start_response("200 OK", [("Content-type", "application/vnd.geo+json")])
+    start_response("200 OK", [("Content-type", CT_GEOJSON)])
     return res

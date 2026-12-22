@@ -41,6 +41,7 @@ from pyiem.exceptions import IncompleteWebRequest
 from pyiem.web.fields import CALLBACK_FIELD
 from pyiem.webutil import CGIModel, iemapp
 
+from iemweb import CT_GEOJSON
 from iemweb.util import json_response_dict
 
 
@@ -124,13 +125,14 @@ def get_mckey(environ):
 @iemapp(
     help=__doc__,
     memcacheexpire=3600,
+    cache_control=3600,
     memcachekey=get_mckey,
     schema=Schema,
-    content_type="application/vnd.geo+json",
+    content_type=CT_GEOJSON,
 )
 def application(environ, start_response):
     """Main Workflow"""
-    headers = [("Content-type", "application/vnd.geo+json")]
+    headers = [("Content-type", CT_GEOJSON)]
 
     ts = rectify_date(environ["date"])
     if ts is None:

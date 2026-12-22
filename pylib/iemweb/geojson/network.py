@@ -50,6 +50,7 @@ from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.web.fields import CALLBACK_FIELD, NETWORK_FIELD
 from pyiem.webutil import CGIModel, iemapp
 
+from iemweb import CT_GEOJSON
 from iemweb.util import json_response_dict
 
 XREF = {
@@ -179,7 +180,8 @@ def get_mckey(environ: dict) -> str:
 @iemapp(
     memcachekey=get_mckey,
     memcacheexpire=3600,  # without cache invalidation, an hour is about right
-    content_type="application/vnd.geo+json",
+    cache_control=3600,
+    content_type=CT_GEOJSON,
     help=__doc__,
     schema=Schema,
 )
@@ -189,5 +191,5 @@ def application(environ: dict, start_response: Callable):
 
     with get_sqlalchemy_conn("mesosite") as conn:
         res = run(conn, query.network, query.only_online, query.has_attribute)
-    start_response("200 OK", [("Content-type", "application/vnd.geo+json")])
+    start_response("200 OK", [("Content-type", CT_GEOJSON)])
     return res

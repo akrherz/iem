@@ -47,6 +47,7 @@ from pyiem.tracker import loadqc
 from pyiem.util import c2f, convert_value, drct2text, mm2inch, utc
 from pyiem.webutil import CGIModel, iemapp
 
+from iemweb import CT_GEOJSON
 from iemweb.util import json_response_dict
 
 
@@ -370,9 +371,10 @@ def get_mckey(environ: dict) -> str:
 @iemapp(
     help=__doc__,
     schema=Schema,
-    content_type="application/vnd.geo+json",
+    content_type=CT_GEOJSON,
     memcachekey=get_mckey,
     memcacheexpire=300,
+    cache_control=300,
 )
 def application(environ, start_response):
     """Go Main Go"""
@@ -383,5 +385,5 @@ def application(environ, start_response):
     with get_sqlalchemy_conn("isuag") as conn:
         data = func(conn, dt)
 
-    start_response("200 OK", [("Content-type", "application/vnd.geo+json")])
+    start_response("200 OK", [("Content-type", CT_GEOJSON)])
     return data

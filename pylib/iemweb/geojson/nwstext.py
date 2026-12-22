@@ -51,6 +51,7 @@ from pyiem.web.fields import CALLBACK_FIELD
 from pyiem.webutil import CGIModel, iemapp
 from sqlalchemy import Connection
 
+from iemweb import CT_GEOJSON
 from iemweb.mlib import unrectify_wfo
 from iemweb.util import json_response_dict
 
@@ -178,13 +179,14 @@ def get_mckey(environ: dict) -> str:
 @iemapp(
     help=__doc__,
     memcacheexpire=300,
+    cache_control=300,
     memcachekey=get_mckey,
     schema=Schema,
-    content_type="application/vnd.geo+json",
+    content_type=CT_GEOJSON,
 )
 def application(environ, start_response):
     """Main()"""
-    headers = [("Content-type", "application/vnd.geo+json")]
+    headers = [("Content-type", CT_GEOJSON)]
 
     query: Schema = environ["_cgimodel_schema"]
 

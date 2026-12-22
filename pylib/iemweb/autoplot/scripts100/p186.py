@@ -22,9 +22,9 @@ import requests
 from pyiem.exceptions import NoDataFound
 from pyiem.plot import figure
 from pyiem.reference import state_fips, state_names
+from pyiem.webutil import error_log
 from scipy.interpolate import interp1d
 
-from iemweb import error_log
 from iemweb.autoplot.description import (
     PlotDescription,
     SelectArg,
