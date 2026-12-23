@@ -4,8 +4,7 @@ Check to see if there are webcams offline, generate emails and such
 
 import os
 import stat
-from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
+from datetime import UTC, datetime, timedelta
 
 from pyiem.database import get_dbconnc
 from pyiem.network import Table as NetworkTable
@@ -46,7 +45,7 @@ def workflow(netname, pname):
             continue
         ticks = os.stat(fn)[stat.ST_MTIME]
         valid = datetime(1970, 1, 1) + timedelta(seconds=ticks)
-        valid = valid.replace(tzinfo=ZoneInfo("UTC"))
+        valid = valid.replace(tzinfo=UTC)
         obs[row["id"]] = {"valid": valid}
     # Abort out if no obs are found
     if not obs:

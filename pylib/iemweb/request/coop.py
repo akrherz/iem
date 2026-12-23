@@ -14,6 +14,8 @@ produces.
 Changelog
 ---------
 
+- 2026-12-22: Updated to denote that the number of networks needs to be
+  ten or less.
 - 2024-06-22: Initital documentation and backend conversion to pydantic.
 
 Example Requests
@@ -227,7 +229,9 @@ def get_stationtable(stations: list[str]) -> NetworkTable:
         if sid[:2] not in states:
             states.append(sid[:2])
             networks.append(f"{sid[:2]}CLIMATE")
-    return NetworkTable(networks, only_online=False)
+    if len(networks) <= 10:
+        return NetworkTable(networks, only_online=False)
+    return NetworkTable(networkclass="CLIMATE", only_online=False)
 
 
 def do_apsim(cursor, ctx):

@@ -268,7 +268,9 @@ def plotter(ctx: Params):
         )
     # NCEI91 Climatology
     if not climo.empty and ctx.var in ["precip", "snow"]:
-        df2 = df[df["binyear"] == 2000]
+        # Pick some year out of the obs dataframe to accumulate the climo col
+        year = df["binyear"].max() - 1
+        df2 = df[df["binyear"] == year]
         acc = df2[f"c{ctx.var}"].cumsum()
         maxval = acc.max()
         ax.plot(
