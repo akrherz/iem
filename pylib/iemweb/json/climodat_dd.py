@@ -167,7 +167,11 @@ def get_mckey(environ):
 
 
 @iemapp(
-    help=__doc__, schema=Schema, memcachekey=get_mckey, memcacheexpire=32200
+    help=__doc__,
+    schema=Schema,
+    memcachekey=get_mckey,
+    memcacheexpire=32200,
+    cache_control=32200,
 )
 def application(environ, start_response):
     """Answer request."""

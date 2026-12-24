@@ -506,6 +506,7 @@ def get_mckey(environ: dict):
     content_type=get_ct,
     memcachekey=get_mckey,
     memcacheexpire=300,
+    cache_control=300,
 )
 def application(environ: dict, start_response: Callable):
     """Answer request."""

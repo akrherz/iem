@@ -153,6 +153,8 @@ def get_key(environ):
     help=__doc__,
     schema=Schema,
     memcachekey=get_key,
+    cache_control=3600,
+    memcacheexpire=3600,
 )
 def application(environ, start_response):
     """Answer request."""

@@ -36,9 +36,9 @@ def get_maxvalid(sid):
         cursor.execute(
             f"SELECT max(date(valid)) from raw{yr} WHERE station = %s", (sid,)
         )
-        val = cursor.fetchone()[0]
-        if val is not None:
-            return val
+        row = cursor.fetchone()
+        if row is not None:
+            return row[0]
     return None
 
 
@@ -47,7 +47,9 @@ def do_network(network: str):
     nt = NetworkTable(network, only_online=False)
     for sid in nt.sts:
         osts = nt.sts[sid]["archive_begin"]
+        osts = osts.date() if isinstance(osts, date) else osts
         oets = nt.sts[sid]["archive_end"]
+        oets = oets.date() if isinstance(oets, date) else oets
         sts = get_minvalid(sid)
         ets = get_maxvalid(sid)
         if ets is not None and ets.year >= (TODAY.year - 1):

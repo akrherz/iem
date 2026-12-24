@@ -39,7 +39,9 @@ def main(network: str):
         if ets >= floor:
             ets = None
         osts = nt.sts[station]["archive_begin"]
+        osts = osts.date() if isinstance(osts, date) else osts
         oets = nt.sts[station]["archive_end"]
+        oets = oets.date() if isinstance(oets, date) else oets
         oonline = nt.sts[station]["online"]
         online = ets is None
         noop = osts == sts and oets == ets and oonline == online

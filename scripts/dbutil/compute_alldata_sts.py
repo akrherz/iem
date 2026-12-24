@@ -29,7 +29,7 @@ def get_minvalid(cursor, station, start_year):
     """ "Do sid"""
     for yr in range(start_year, TODAY.year + 1):
         cursor.execute(
-            f"SELECT min(date(valid)) from t{yr} WHERE station = %s",
+            f"SELECT min(valid) from t{yr} WHERE station = %s",
             (station,),
         )
         minv = cursor.fetchone()["min"]
@@ -42,7 +42,7 @@ def get_maxvalid(cursor, station, start_year):
     """ "Do sid"""
     for yr in range(TODAY.year, start_year - 1, -1):
         cursor.execute(
-            f"SELECT max(date(valid)) from t{yr} WHERE station = %s",
+            f"SELECT max(valid) from t{yr} WHERE station = %s",
             (station,),
         )
         val = cursor.fetchone()["max"]

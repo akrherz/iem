@@ -173,6 +173,7 @@ def get_mckey(environ):
     schema=Schema,
     memcachekey=get_mckey,
     memcacheexpire=60,
+    cache_control=60,
     content_type=get_ct,
 )
 def application(environ, start_response: Callable):
