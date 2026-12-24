@@ -21,11 +21,11 @@ def get_minvalid(sid):
     cursor = HADSDB.cursor()
     for yr in range(2002, TODAY.year + 1):
         cursor.execute(
-            f"SELECT min(date(valid)) from raw{yr} WHERE station = %s", (sid,)
+            f"SELECT min(valid) from raw{yr} WHERE station = %s", (sid,)
         )
-        minv = cursor.fetchone()[0]
-        if minv is not None:
-            return minv
+        row = cursor.fetchone()
+        if row is not None and row[0] is not None:
+            return row[0]
     return None
 
 
@@ -34,10 +34,10 @@ def get_maxvalid(sid):
     cursor = HADSDB.cursor()
     for yr in range(TODAY.year, 2001, -1):
         cursor.execute(
-            f"SELECT max(date(valid)) from raw{yr} WHERE station = %s", (sid,)
+            f"SELECT max(valid) from raw{yr} WHERE station = %s", (sid,)
         )
         row = cursor.fetchone()
-        if row is not None:
+        if row is not None and row[0] is not None:
             return row[0]
     return None
 
@@ -47,9 +47,7 @@ def do_network(network: str):
     nt = NetworkTable(network, only_online=False)
     for sid in nt.sts:
         osts = nt.sts[sid]["archive_begin"]
-        osts = osts.date() if isinstance(osts, date) else osts
         oets = nt.sts[sid]["archive_end"]
-        oets = oets.date() if isinstance(oets, date) else oets
         sts = get_minvalid(sid)
         ets = get_maxvalid(sid)
         if ets is not None and ets.year >= (TODAY.year - 1):

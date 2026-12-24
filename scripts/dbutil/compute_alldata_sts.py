@@ -6,12 +6,12 @@ query plan.  So we iterate over t<year> tables.
 called from daily_drive_network.py for {asos,rwis}
 """
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 import click
 from pyiem.database import get_dbconnc
 from pyiem.network import Table as NetworkTable
-from pyiem.util import logger
+from pyiem.util import logger, utc
 
 LOG = logger()
 ALLDATA = {}
@@ -22,12 +22,12 @@ START_YEAR = {
     "scan": 1987,
     "uscrn": 2001,
 }
-TODAY = date.today()
+UTCNOW = utc()
 
 
 def get_minvalid(cursor, station, start_year):
     """ "Do sid"""
-    for yr in range(start_year, TODAY.year + 1):
+    for yr in range(start_year, UTCNOW.year + 1):
         cursor.execute(
             f"SELECT min(valid) from t{yr} WHERE station = %s",
             (station,),
@@ -40,7 +40,7 @@ def get_minvalid(cursor, station, start_year):
 
 def get_maxvalid(cursor, station, start_year):
     """ "Do sid"""
-    for yr in range(TODAY.year, start_year - 1, -1):
+    for yr in range(UTCNOW.year, start_year - 1, -1):
         cursor.execute(
             f"SELECT max(valid) from t{yr} WHERE station = %s",
             (station,),
@@ -56,7 +56,7 @@ def get_maxvalid(cursor, station, start_year):
 @click.option("--network", required=True)
 def main(dbname: str, network: str) -> None:
     """Go Main"""
-    basets = date.today() - timedelta(days=365)
+    basets = UTCNOW - timedelta(days=365)
 
     pgconn, rcursor = get_dbconnc(dbname)
     mesosite, mcursor = get_dbconnc("mesosite")
