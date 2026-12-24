@@ -21,11 +21,11 @@ def get_minvalid(sid):
     cursor = HADSDB.cursor()
     for yr in range(2002, TODAY.year + 1):
         cursor.execute(
-            f"SELECT min(date(valid)) from raw{yr} WHERE station = %s", (sid,)
+            f"SELECT min(valid) from raw{yr} WHERE station = %s", (sid,)
         )
-        minv = cursor.fetchone()[0]
-        if minv is not None:
-            return minv
+        row = cursor.fetchone()
+        if row is not None and row[0] is not None:
+            return row[0]
     return None
 
 
@@ -34,11 +34,11 @@ def get_maxvalid(sid):
     cursor = HADSDB.cursor()
     for yr in range(TODAY.year, 2001, -1):
         cursor.execute(
-            f"SELECT max(date(valid)) from raw{yr} WHERE station = %s", (sid,)
+            f"SELECT max(valid) from raw{yr} WHERE station = %s", (sid,)
         )
-        val = cursor.fetchone()[0]
-        if val is not None:
-            return val
+        row = cursor.fetchone()
+        if row is not None and row[0] is not None:
+            return row[0]
     return None
 
 

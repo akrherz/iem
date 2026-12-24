@@ -47,8 +47,14 @@ def init_df(state, dt: date):
         if sid[2:] == "0000" or sid[2] in ["C", "D"]:
             continue
         # clicken/egg status
-        ab = dt if entry["archive_begin"] is None else entry["archive_begin"]
-        ae = dt if entry["archive_end"] is None else entry["archive_end"]
+        ab = (
+            dt
+            if entry["archive_begin"] is None
+            else entry["archive_begin"].date()
+        )
+        ae = (
+            dt if entry["archive_end"] is None else entry["archive_end"].date()
+        )
         # out of bounds
         if dt < ab or dt > ae:
             continue

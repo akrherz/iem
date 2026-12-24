@@ -18,10 +18,7 @@ cd ../roads || exit 1
 python archive_roadsplot.py --valid="$VALID" &
 python ingest_roads_rest.py &
 
-cd ../ingestors/ifc || exit 1
-python ingest_ifc_precip.py &
-
-cd ../../dl || exit 1
+cd ../dl || exit 1
 python radar_composite.py --valid="$VALID" &
 
 cd ../GIS || exit 1

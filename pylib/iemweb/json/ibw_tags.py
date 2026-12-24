@@ -206,7 +206,7 @@ def run(query: Schema) -> str:
     return json.dumps(res)
 
 
-@iemapp(help=__doc__, schema=Schema)
+@iemapp(help=__doc__, schema=Schema, cache_control=3600)
 def application(environ: dict, start_response: Callable):
     """Answer request."""
     query: Schema = environ["_cgimodel_schema"]

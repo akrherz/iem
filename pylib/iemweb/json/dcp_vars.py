@@ -57,6 +57,7 @@ class Schema(CGIModel):
     help=__doc__,
     schema=Schema,
     memcacheexpire=3600,
+    cache_control=3600,
 )
 def application(environ: dict, start_response: Callable):
     """Answer request."""
