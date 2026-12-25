@@ -6,10 +6,10 @@ called from RUN_CLIMODAT_STATE.sh
 from datetime import date
 
 import click
-from psycopg import Connection
 from pyiem.database import get_dbconnc, get_sqlalchemy_conn, sql_helper
 from pyiem.network import Table as NetworkTable
 from pyiem.util import logger
+from sqlalchemy.engine import Connection
 
 LOG = logger()
 TODAY = date.today()
@@ -26,16 +26,17 @@ def do_network(conn: Connection, network: str):
             """),
             {"iemid": nt.sts[sid]["iemid"]},
         )
-        row = res.fetchone()
-        sts = row[0]
-        ets = row[1]
+        # The pure SQL aggregate above always returns one row
+        sts, ets = res.fetchone()  # type: ignore
         if sts is None:
             LOG.warning("sid: %s has no iemaccess data?", sid)
             continue
         if ets.year >= (TODAY.year - 1):
             ets = None
         osts = nt.sts[sid]["archive_begin"]
+        osts = osts.date() if osts is not None else None
         oets = nt.sts[sid]["archive_end"]
+        oets = oets.date() if oets is not None else None
         oonline = nt.sts[sid]["online"]
         online = ets is None
         noop = osts == sts and oets == ets and oonline == online
