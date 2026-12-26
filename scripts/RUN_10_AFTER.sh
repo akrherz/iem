@@ -46,11 +46,6 @@ cd ../ingestors/other || exit 1
 python feel_ingest.py &
 
 cd ../../iemre || exit 1
-python merge_ifc.py --date="$(date +'%Y-%m-%d')"
-if [ "$LHH" -eq "01" ]
-then
-    python merge_ifc.py --date="$(date --date '1 day ago' +'%Y-%m-%d')"
-fi
 
 if [ "$HH" -eq 12 ]
 then
@@ -82,11 +77,6 @@ python process_traffic.py &
 
 cd ../../current || exit 1
 python plot_hilo.py --date="$(date +'%Y-%m-%d')"
-python ifc_today_total.py --date="$(date --date '60 minutes ago' +'%Y-%m-%d')" --realtime
-if [ "$LHH" -eq "01" ]
-then
-    python ifc_today_total.py --date="$(date --date '1 days ago' +'%Y-%m-%d')"
-fi
 python today_min_windchill.py --date="$(date +'%Y-%m-%d')" --realtime
 
 cd ../summary || exit 1

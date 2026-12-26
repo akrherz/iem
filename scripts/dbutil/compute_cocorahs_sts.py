@@ -36,14 +36,16 @@ def main(network: str):
     for row in acursor:
         station = row[0]
         if station not in nt.sts:
-            LOG.info("%s is unknown in mesosite table", station)
+            LOG.warning("%s is unknown in mesosite table", station)
             continue
         sts = row[1]
         ets = row[2]
         if ets >= floor:
             ets = None
         osts = nt.sts[station]["archive_begin"]
+        osts = osts.date() if osts is not None else None
         oets = nt.sts[station]["archive_end"]
+        oets = oets.date() if oets is not None else None
         oonline = nt.sts[station]["online"]
         online = ets is None
         noop = osts == sts and oets == ets and oonline == online

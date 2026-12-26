@@ -53,7 +53,8 @@ from pyiem.webutil import CGIModel, ListOrCSVType, iemapp
 
 from iemweb.util import json_response_dict
 
-NETWORK_RE = re.compile(r"^[A-Z0-9_]{3,32}$")
+# OT is presently the shortest/valid IEM identifier
+NETWORK_RE = re.compile(r"^[A-Z0-9_]{2,32}$")
 
 
 class Schema(CGIModel):
