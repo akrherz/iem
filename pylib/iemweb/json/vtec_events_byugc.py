@@ -106,7 +106,7 @@ class Schema(CGIModel):
         Field(
             description="End timestamp (overrides edate) for event issuance",
         ),
-    ]
+    ] = None
     ugc: Annotated[
         str,
         Field(

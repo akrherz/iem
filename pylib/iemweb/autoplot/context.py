@@ -307,7 +307,13 @@ def _process_option(
         value = _cmap_handler(value or "", default)
     elif typ in ["int", "month", "zhour", "hour", "day", "year"]:
         if value is not None:
-            value = int(_float(value))
+            number = _float(value)
+            try:
+                value = int(number)
+            except (ValueError, OverflowError) as exp:
+                raise IncompleteWebRequest(
+                    f"Invalid integer value: {value}"
+                ) from exp
         if default is not None:
             default = int(_float(default))
     elif typ == "float":

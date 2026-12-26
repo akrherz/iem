@@ -23,7 +23,11 @@ from iemweb.autoplot.meta import import_script
 from iemweb.autoplot.params import AutoplotParams
 from iemweb.autoplot.reference import CSECTORS
 from pydantic import Field, ValidationError
-from pyiem.exceptions import BadWebRequest, UnknownStationException
+from pyiem.exceptions import (
+    BadWebRequest,
+    IncompleteWebRequest,
+    UnknownStationException,
+)
 
 
 def test_arg_to_dict_omits_defaults():
@@ -116,6 +120,43 @@ def test_p1_params_roundtrip():
     assert params["_e"] == "x"
     # Extras from the context builder survive
     assert params["_nt"] is ctx["_nt"]
+
+
+@pytest.mark.parametrize(
+    "typ", ["int", "month", "zhour", "hour", "day", "year"]
+)
+@pytest.mark.parametrize("value", ["nan", "inf", "-inf", "1e999"])
+def test_non_finite_integer_context(typ, value):
+    """Non-finite integer inputs are rejected as incomplete requests."""
+    cfg = {"arguments": [{"type": typ, "name": "number", "default": 1}]}
+    with pytest.raises(IncompleteWebRequest):
+        get_autoplot_context({"number": value}, cfg)
+
+
+def test_finite_integer_context():
+    """Finite fractional integer inputs retain truncation toward zero."""
+    cfg = {"arguments": [{"type": "int", "name": "number", "default": 1}]}
+    assert get_autoplot_context({"number": "-2.9"}, cfg)["number"] == -2
+
+
+def test_non_finite_integer_returns_client_error(monkeypatch):
+    """Non-finite integer input returns HTTP 400."""
+    mod = SimpleNamespace(
+        get_description=lambda: {
+            "arguments": [{"type": "year", "name": "year", "default": 2022}]
+        }
+    )
+    monkeypatch.setattr(
+        "iemweb.autoplot.autoplot.import_script", lambda _: mod
+    )
+    monkeypatch.setattr("iemweb.autoplot.autoplot.error_log", lambda *_: None)
+    status, content = workflow(
+        SimpleNamespace(),
+        {"REQUEST_URI": "/plotting/auto/plot/184"},
+        Schema(p=184, fmt="txt", q="year:inf::_cb:1"),
+    )
+    assert status == "400 Bad Request"
+    assert "inf" in content
 
 
 @pytest.mark.parametrize(
