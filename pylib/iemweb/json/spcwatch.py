@@ -43,8 +43,8 @@ from pyiem.reference import ISO8601
 from pyiem.util import utc
 from pyiem.web.fields import (
     CALLBACK_FIELD,
-    LATITUDE_FIELD,
-    LONGITUDE_FIELD,
+    LATITUDE_FIELD_OPTIONAL,
+    LONGITUDE_FIELD_OPTIONAL,
 )
 from pyiem.webutil import CGIModel, iemapp
 
@@ -66,8 +66,8 @@ class Schema(CGIModel):
         str | None,
         Field(description="The timestamp to query for", pattern="^[0-9]{12}$"),
     ] = None
-    lat: LATITUDE_FIELD = None
-    lon: LONGITUDE_FIELD = None
+    lat: LATITUDE_FIELD_OPTIONAL = None
+    lon: LONGITUDE_FIELD_OPTIONAL = None
 
 
 def process_df(watches: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
@@ -155,6 +155,6 @@ def application(environ, start_response):
         ("Content-type", get_ct(environ)),
         ("Content-Disposition", "attachment; filename=watches.csv"),
     ]
-    payload = watches.drop(columns="geom").to_csv(index=False).encode("ascii")
+    payload = watches.drop(columns="geom").to_csv(index=False)
     start_response("200 OK", headers)
     return payload

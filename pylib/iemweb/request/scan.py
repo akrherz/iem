@@ -27,13 +27,20 @@ stations=_ALL&sts=2024-01-01&ets=2025-01-01&&what=dl&delim=comma
 
 from datetime import datetime
 from io import StringIO
+from typing import Annotated
 
 import pandas as pd
 from pydantic import Field
 from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.exceptions import IncompleteWebRequest
 from pyiem.network import Table as NetworkTable
-from pyiem.web.fields import DAY_OF_MONTH_FIELD_OPTIONAL, STATION_LIST_FIELD
+from pyiem.web.fields import (
+    DAY_OF_MONTH_FIELD_OPTIONAL,
+    HOUR_FIELD,
+    MONTH_FIELD_OPTIONAL,
+    STATION_LIST_FIELD,
+    YEAR_FIELD_OPTIONAL,
+)
 from pyiem.webutil import CGIModel, ListOrCSVType, iemapp
 
 DELIMITERS = {"comma": ",", "space": " ", "tab": "\t"}
@@ -46,8 +53,12 @@ class Schema(CGIModel):
     vars: ListOrCSVType = Field(
         [], description="List of variables to include in the output."
     )
-    sts: datetime = Field(None, description="Start of the period of interest.")
-    ets: datetime = Field(None, description="End of the period of interest.")
+    sts: Annotated[
+        datetime | None, Field(description="Start of the period of interest.")
+    ] = None
+    ets: Annotated[
+        datetime | None, Field(description="End of the period of interest.")
+    ] = None
     delim: str = Field(
         "comma",
         description="Delimiter to use in the output file.",
@@ -57,32 +68,14 @@ class Schema(CGIModel):
         "dl",
         description="Download or view.",
     )
-    year1: int = Field(
-        None,
-        description="Start year when sts is not provided.",
-    )
-    month1: int = Field(
-        None,
-        description="Start month when sts is not provided.",
-    )
+    year1: YEAR_FIELD_OPTIONAL = None
+    month1: MONTH_FIELD_OPTIONAL = None
     day1: DAY_OF_MONTH_FIELD_OPTIONAL = None
-    hour1: int = Field(
-        None,
-        description="Start hour when sts is not provided.",
-    )
-    year2: int = Field(
-        None,
-        description="End year when ets is not provided.",
-    )
-    month2: int = Field(
-        None,
-        description="End month when ets is not provided.",
-    )
+    hour1: HOUR_FIELD = 0
+    year2: YEAR_FIELD_OPTIONAL = None
+    month2: MONTH_FIELD_OPTIONAL = None
     day2: DAY_OF_MONTH_FIELD_OPTIONAL = None
-    hour2: int = Field(
-        None,
-        description="End hour when ets is not provided.",
-    )
+    hour2: HOUR_FIELD = 0
 
 
 def get_cgi_stations(environ):
@@ -147,9 +140,9 @@ def application(environ, start_response):
         ]
     else:
         headers = [("Content-type", "text/plain")]
-    start_response("200 OK", headers)
     sio = StringIO()
     df.to_csv(
         sio, index=False, sep=DELIMITERS[environ["delim"]], columns=varnames
     )
-    return [sio.getvalue().encode("ascii")]
+    start_response("200 OK", headers)
+    return sio.getvalue()

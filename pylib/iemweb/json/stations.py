@@ -77,6 +77,7 @@ def run(dt: dateobj):
     content_type="application/json",
     memcachekey=lambda x: f"/json/stations.py|{x['date']}",
     memcacheexpire=300,
+    cache_control=300,
 )
 def application(environ, start_response):
     """Answer request."""

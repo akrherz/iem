@@ -95,19 +95,25 @@ class Schema(CGIModel):
             ),
         ),
     ] = "1980-01-01"
-    sts: AwareDatetime = Field(
-        default=None,
-        description="Start timestamp (overrides sdate) for event issuance",
-    )
-    ets: AwareDatetime = Field(
-        default=None,
-        description="End timestamp (overrides edate) for event issuance",
-    )
-    ugc: str = Field(
-        default="IAC001",
-        description="6-character NWS Universal Geographic Code",
-        pattern=r"^[A-Z][A-Z][CZ]\d\d\d$",
-    )
+    sts: Annotated[
+        AwareDatetime | None,
+        Field(
+            description="Start timestamp (overrides sdate) for event issuance",
+        ),
+    ] = None
+    ets: Annotated[
+        AwareDatetime | None,
+        Field(
+            description="End timestamp (overrides edate) for event issuance",
+        ),
+    ] = None
+    ugc: Annotated[
+        str,
+        Field(
+            description="6-character NWS Universal Geographic Code",
+            pattern=r"^[A-Z][A-Z][CZ]\d\d\d$",
+        ),
+    ] = "IAC001"
     phenomena: VTEC_PH_FIELD_OPTIONAL = None
     significance: VTEC_SIG_FIELD_OPTIONAL = None
 
@@ -249,7 +255,13 @@ def get_mckey(environ):
     ).replace(" ", "_")  # memcache key cannot have spaces
 
 
-@iemapp(help=__doc__, schema=Schema, memcachekey=get_mckey, memcacheexpire=600)
+@iemapp(
+    help=__doc__,
+    schema=Schema,
+    memcachekey=get_mckey,
+    memcacheexpire=600,
+    cache_control=600,
+)
 def application(environ, start_response):
     """Answer request."""
     query: Schema = environ["_cgimodel_schema"]
@@ -274,8 +286,8 @@ def application(environ, start_response):
         sio = StringIO()
         df.to_csv(sio, index=False)
         start_response("200 OK", headers)
-        return sio.getvalue().encode()
+        return sio.getvalue()
 
-    res = as_json(df).encode()
+    res = as_json(df)
     start_response("200 OK", [("Content-type", "application/json")])
     return res

@@ -11,7 +11,7 @@ Changelog
 
 import json
 
-from pyiem.database import sql_helper, with_sqlalchemy_conn
+from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.reference import ISO8601
 from pyiem.web.fields import CALLBACK_FIELD
 from pyiem.webutil import CGIModel, iemapp
@@ -27,8 +27,7 @@ class Schema(CGIModel):
     callback: CALLBACK_FIELD = None
 
 
-@with_sqlalchemy_conn("postgis")
-def run(conn: Connection = None):
+def run(conn: Connection):
     """Generate data."""
     data = json_response_dict({"events": []})
     res = conn.execute(
@@ -74,10 +73,12 @@ def run(conn: Connection = None):
     help=__doc__,
     schema=Schema,
     memcacheexpire=3600,
+    cache_control=3600,
     memcachekey="/json/vtec_pds",
 )
 def application(_environ, start_response):
     """Answer request."""
-    payload = run()
+    with get_sqlalchemy_conn("postgis") as conn:
+        payload = run(conn)
     start_response("200 OK", [("Content-type", "application/json")])
     return payload
