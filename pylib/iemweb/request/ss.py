@@ -27,6 +27,11 @@ import pandas as pd
 from pydantic import AwareDatetime, Field
 from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.exceptions import IncompleteWebRequest
+from pyiem.web.fields import (
+    DAY_OF_MONTH_FIELD_OPTIONAL,
+    MONTH_FIELD_OPTIONAL,
+    YEAR_FIELD_OPTIONAL,
+)
 from pyiem.webutil import CGIModel, ListOrCSVType, iemapp
 
 LOOKUP = {
@@ -47,26 +52,18 @@ class Schema(CGIModel):
         ListOrCSVType,
         Field(default_factory=list, description="Station ID to query"),
     ]
-    sts: AwareDatetime = Field(description="Start Time", default=None)
-    ets: AwareDatetime = Field(description="End Time", default=None)
-    year1: int = Field(
-        description="Start year, when sts is not set.", default=None
-    )
-    month1: int = Field(
-        description="Start month, when sts is not set.", default=None
-    )
-    day1: int = Field(
-        description="Start day, when sts is not set.", default=None
-    )
-    year2: int = Field(
-        description="End year, when ets is not set.", default=None
-    )
-    month2: int = Field(
-        description="End month, when ets is not set.", default=None
-    )
-    day2: int = Field(
-        description="End day, when ets is not set.", default=None
-    )
+    sts: Annotated[
+        AwareDatetime | None, Field(description="Start Time", default=None)
+    ] = None
+    ets: Annotated[
+        AwareDatetime | None, Field(description="End Time", default=None)
+    ] = None
+    year1: YEAR_FIELD_OPTIONAL = None
+    month1: MONTH_FIELD_OPTIONAL = None
+    day1: DAY_OF_MONTH_FIELD_OPTIONAL = None
+    year2: YEAR_FIELD_OPTIONAL = None
+    month2: MONTH_FIELD_OPTIONAL = None
+    day2: DAY_OF_MONTH_FIELD_OPTIONAL = None
 
 
 def gage_run(sts, ets, stations, excel, start_response):
@@ -156,20 +153,17 @@ def application(environ, start_response):
 
     stations = environ["station"]
     if opt == "bubbler":
-        return [
-            bubbler_run(
-                environ["sts"],
-                environ["ets"],
-                environ["excel"],
-                start_response,
-            )
-        ]
-    return [
-        gage_run(
+        return bubbler_run(
             environ["sts"],
             environ["ets"],
-            stations,
             environ["excel"],
             start_response,
         )
-    ]
+
+    return gage_run(
+        environ["sts"],
+        environ["ets"],
+        stations,
+        environ["excel"],
+        start_response,
+    )

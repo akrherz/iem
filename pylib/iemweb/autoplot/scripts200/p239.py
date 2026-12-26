@@ -143,7 +143,7 @@ def bling(df: pd.DataFrame, ax: Axes, col: str, dcol: str):
             gdf[col].to_numpy(),
             gdf[dcol].to_numpy(),
             facecolor=gdf["color"].to_list(),
-            marker=marker,
+            marker=marker,  # type: ignore
             edgecolor="None" if len(gdf.index) > 1 else "k",
             zorder=5 if marker != "o" else 3,
             label=None if len(gdf.index) > 1 else label,
@@ -155,11 +155,17 @@ def bling(df: pd.DataFrame, ax: Axes, col: str, dcol: str):
     rng = stats["max"] - stats["min"]
     ax.set_ylim(stats["min"] - rng * 0.15, stats["max"] + rng * 0.15)
 
-    # Simple indication of linear relationship strength/significance
-    r, pvalue = pearsonr(hasdf[col].to_numpy(), hasdf[dcol].to_numpy())
-    slope, intercept = np.polyfit(
-        hasdf[col].to_numpy(), hasdf[dcol].to_numpy(), 1
-    )
+    try:
+        # Simple indication of linear relationship strength/significance
+        r, pvalue = pearsonr(hasdf[col].to_numpy(), hasdf[dcol].to_numpy())
+        slope, intercept = np.polyfit(
+            hasdf[col].to_numpy(), hasdf[dcol].to_numpy(), 1
+        )
+    except Exception:
+        # If polyfit fails, likely due to insufficient data points or
+        # singular matrix, we cannot draw a regression line, so we simply
+        # return without plotting it.
+        return
     xs = np.array(ax.get_xlim())
     ax.plot(xs, slope * xs + intercept, color="k", lw=1, zorder=6)
     ax.text(
@@ -232,7 +238,7 @@ def plotter(ctx: Params):
     df["trail10"] = df["num_value"].rolling(10, min_periods=1).mean()
     linear_regressor = LinearRegression()
     linear_regressor.fit(
-        xaxis.reshape(-1, 1), df["num_value"].values.reshape(-1, 1)
+        xaxis.reshape(-1, 1), df["num_value"].to_numpy().reshape(-1, 1)
     )
     df["linear"] = linear_regressor.predict(xaxis.reshape(-1, 1))
     df["mean"] = df["num_value"].mean()

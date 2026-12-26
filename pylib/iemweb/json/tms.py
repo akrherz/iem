@@ -82,6 +82,7 @@ def run():
     schema=Schema,
     memcachekey="/json/tms.json",
     memcacheexpire=15,
+    cache_control=15,
 )
 def application(_environ: dict, start_response: Callable):
     """Answer request."""

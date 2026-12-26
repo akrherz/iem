@@ -9,6 +9,7 @@ from typing import Annotated
 import pytest
 from iemweb.autoplot import ARG_STATION
 from iemweb.autoplot.autoplot import Schema, get_res_by_fmt, workflow
+from iemweb.autoplot.context import get_autoplot_context
 from iemweb.autoplot.description import (
     CSectorArg,
     IntArg,
@@ -22,8 +23,11 @@ from iemweb.autoplot.meta import import_script
 from iemweb.autoplot.params import AutoplotParams
 from iemweb.autoplot.reference import CSECTORS
 from pydantic import Field, ValidationError
-from pyiem.autoplot import get_autoplot_context
-from pyiem.exceptions import BadWebRequest, UnknownStationException
+from pyiem.exceptions import (
+    BadWebRequest,
+    IncompleteWebRequest,
+    UnknownStationException,
+)
 
 
 def test_arg_to_dict_omits_defaults():
@@ -116,6 +120,43 @@ def test_p1_params_roundtrip():
     assert params["_e"] == "x"
     # Extras from the context builder survive
     assert params["_nt"] is ctx["_nt"]
+
+
+@pytest.mark.parametrize(
+    "typ", ["int", "month", "zhour", "hour", "day", "year"]
+)
+@pytest.mark.parametrize("value", ["nan", "inf", "-inf", "1e999"])
+def test_non_finite_integer_context(typ, value):
+    """Non-finite integer inputs are rejected as incomplete requests."""
+    cfg = {"arguments": [{"type": typ, "name": "number", "default": 1}]}
+    with pytest.raises(IncompleteWebRequest):
+        get_autoplot_context({"number": value}, cfg)
+
+
+def test_finite_integer_context():
+    """Finite fractional integer inputs retain truncation toward zero."""
+    cfg = {"arguments": [{"type": "int", "name": "number", "default": 1}]}
+    assert get_autoplot_context({"number": "-2.9"}, cfg)["number"] == -2
+
+
+def test_non_finite_integer_returns_client_error(monkeypatch):
+    """Non-finite integer input returns HTTP 400."""
+    mod = SimpleNamespace(
+        get_description=lambda: {
+            "arguments": [{"type": "year", "name": "year", "default": 2022}]
+        }
+    )
+    monkeypatch.setattr(
+        "iemweb.autoplot.autoplot.import_script", lambda _: mod
+    )
+    monkeypatch.setattr("iemweb.autoplot.autoplot.error_log", lambda *_: None)
+    status, content = workflow(
+        SimpleNamespace(),
+        {"REQUEST_URI": "/plotting/auto/plot/184"},
+        Schema(p=184, fmt="txt", q="year:inf::_cb:1"),
+    )
+    assert status == "400 Bad Request"
+    assert "inf" in content
 
 
 @pytest.mark.parametrize(
@@ -247,7 +288,7 @@ def test_unknown_station_rejected_by_plot_endpoint(
 ):
     """Unknown station identifiers do not reach the plotter."""
     monkeypatch.setattr(
-        "pyiem.autoplot.NetworkTable",
+        "iemweb.autoplot.context.NetworkTable",
         lambda *_args, **_kwargs: SimpleNamespace(
             sts={name: {"name": name} for name in ("DSM", "AMW", "IATAME")}
         ),
@@ -256,6 +297,38 @@ def test_unknown_station_rejected_by_plot_endpoint(
     monkeypatch.setattr(mod, "plotter", lambda _ctx: "plotted")
     with pytest.raises(UnknownStationException):
         get_res_by_fmt(plot, "png", {field: station})
+
+
+def test_lowercase_network_rejected_by_plot_endpoint(monkeypatch):
+    """Lowercase network IDs are rejected before fetching station metadata."""
+    monkeypatch.setattr(
+        "iemweb.autoplot.context.NetworkTable",
+        lambda *_args, **_kwargs: pytest.fail(
+            "invalid network must not reach NetworkTable"
+        ),
+    )
+    with pytest.raises(BadWebRequest, match="Invalid network provided"):
+        get_res_by_fmt(
+            184,
+            "xlsx",
+            {"network": "iaclimate", "station": "IATDBQ"},
+        )
+
+
+def test_lowercase_station_rejected_by_plot_endpoint(monkeypatch):
+    """Station identifiers are matched case-sensitively."""
+    monkeypatch.setattr(
+        "iemweb.autoplot.context.NetworkTable",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            sts={"IATDBQ": {"name": "Des Moines"}}
+        ),
+    )
+    with pytest.raises(UnknownStationException):
+        get_res_by_fmt(
+            184,
+            "xlsx",
+            {"network": "IACLIMATE", "station": "iatdbq"},
+        )
 
 
 @pytest.mark.parametrize(
@@ -272,7 +345,7 @@ def test_station_selection_reaches_plotter(
 ):
     """Known stations and supported all-office selections remain usable."""
     monkeypatch.setattr(
-        "pyiem.autoplot.NetworkTable",
+        "iemweb.autoplot.context.NetworkTable",
         lambda *_args, **_kwargs: SimpleNamespace(
             sts={"DSM": {"name": "DSM"}, "_OTHER": {"name": "Other"}}
         ),
@@ -297,7 +370,7 @@ def test_unknown_second_station_rejected(monkeypatch):
         )
         return SimpleNamespace(sts=stations)
 
-    monkeypatch.setattr("pyiem.autoplot.NetworkTable", network_table)
+    monkeypatch.setattr("iemweb.autoplot.context.NetworkTable", network_table)
     mod = import_script(250)
     monkeypatch.setattr(mod, "plotter", lambda _ctx: "plotted")
     with pytest.raises(UnknownStationException):
@@ -315,7 +388,7 @@ def test_unknown_second_station_rejected(monkeypatch):
 def test_unknown_station_returns_client_error(monkeypatch):
     """Unknown station requests produce a client error rather than a 500."""
     monkeypatch.setattr(
-        "pyiem.autoplot.NetworkTable",
+        "iemweb.autoplot.context.NetworkTable",
         lambda *_args, **_kwargs: SimpleNamespace(
             sts={"DSM": {"name": "DSM"}}
         ),

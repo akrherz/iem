@@ -92,8 +92,8 @@ class Schema(CGIModel):
             raise ValueError("You can specify up to 10 network(s) at a time")
         if any(not NETWORK_RE.match(x) for x in self.network):
             raise ValueError(
-                "Network identifiers must be 3-32 characters, "
-                "uppercase letters, numbers, or underscores"
+                "Network identifiers must be 2-32 characters: "
+                "(uppercase letters, numbers, or underscores)."
             )
         return self
 

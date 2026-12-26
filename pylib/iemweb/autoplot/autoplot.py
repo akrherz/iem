@@ -23,7 +23,6 @@ from matplotlib.figure import Figure
 from pandas.api.types import is_datetime64_any_dtype as isdt
 from PIL import Image
 from pydantic import Field, ValidationError, field_validator
-from pyiem.autoplot import get_autoplot_context
 from pyiem.exceptions import (
     BadWebRequest,
     IncompleteWebRequest,
@@ -44,6 +43,7 @@ from pymemcache.client import Client
 from pymemcache.exceptions import MemcacheIllegalInputError
 
 from iemweb import CT_GEOJSON
+from iemweb.autoplot.context import get_autoplot_context
 from iemweb.autoplot.description import describe
 from iemweb.autoplot.meta import import_script
 
