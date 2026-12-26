@@ -9,6 +9,7 @@ from typing import Annotated
 import pytest
 from iemweb.autoplot import ARG_STATION
 from iemweb.autoplot.autoplot import Schema, get_res_by_fmt, workflow
+from iemweb.autoplot.context import get_autoplot_context
 from iemweb.autoplot.description import (
     CSectorArg,
     IntArg,
@@ -22,7 +23,6 @@ from iemweb.autoplot.meta import import_script
 from iemweb.autoplot.params import AutoplotParams
 from iemweb.autoplot.reference import CSECTORS
 from pydantic import Field, ValidationError
-from pyiem.autoplot import get_autoplot_context
 from pyiem.exceptions import BadWebRequest, UnknownStationException
 
 
@@ -247,7 +247,7 @@ def test_unknown_station_rejected_by_plot_endpoint(
 ):
     """Unknown station identifiers do not reach the plotter."""
     monkeypatch.setattr(
-        "pyiem.autoplot.NetworkTable",
+        "iemweb.autoplot.context.NetworkTable",
         lambda *_args, **_kwargs: SimpleNamespace(
             sts={name: {"name": name} for name in ("DSM", "AMW", "IATAME")}
         ),
@@ -272,7 +272,7 @@ def test_station_selection_reaches_plotter(
 ):
     """Known stations and supported all-office selections remain usable."""
     monkeypatch.setattr(
-        "pyiem.autoplot.NetworkTable",
+        "iemweb.autoplot.context.NetworkTable",
         lambda *_args, **_kwargs: SimpleNamespace(
             sts={"DSM": {"name": "DSM"}, "_OTHER": {"name": "Other"}}
         ),
@@ -297,7 +297,7 @@ def test_unknown_second_station_rejected(monkeypatch):
         )
         return SimpleNamespace(sts=stations)
 
-    monkeypatch.setattr("pyiem.autoplot.NetworkTable", network_table)
+    monkeypatch.setattr("iemweb.autoplot.context.NetworkTable", network_table)
     mod = import_script(250)
     monkeypatch.setattr(mod, "plotter", lambda _ctx: "plotted")
     with pytest.raises(UnknownStationException):
@@ -315,7 +315,7 @@ def test_unknown_second_station_rejected(monkeypatch):
 def test_unknown_station_returns_client_error(monkeypatch):
     """Unknown station requests produce a client error rather than a 500."""
     monkeypatch.setattr(
-        "pyiem.autoplot.NetworkTable",
+        "iemweb.autoplot.context.NetworkTable",
         lambda *_args, **_kwargs: SimpleNamespace(
             sts={"DSM": {"name": "DSM"}}
         ),
