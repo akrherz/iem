@@ -121,7 +121,13 @@ def get_mckey(environ: dict) -> str:
     ).replace(" ", "")
 
 
-@iemapp(help=__doc__, schema=Schema, memcachekey=get_mckey, memcacheexpire=300)
+@iemapp(
+    help=__doc__,
+    schema=Schema,
+    memcachekey=get_mckey,
+    memcacheexpire=300,
+    cache_control=300,
+)
 def application(environ: dict, start_response: Callable):
     """Answer request."""
     with get_sqlalchemy_conn("postgis") as conn:

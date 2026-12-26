@@ -24,6 +24,13 @@ from typing import Annotated
 from pydantic import AwareDatetime, Field
 from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.exceptions import IncompleteWebRequest
+from pyiem.web.fields import (
+    DAY_OF_MONTH_FIELD_OPTIONAL,
+    HOUR_FIELD,
+    MINUTE_FIELD,
+    MONTH_FIELD_OPTIONAL,
+    YEAR_FIELD_OPTIONAL,
+)
 from pyiem.webutil import CGIModel, ListOrCSVType, iemapp
 
 
@@ -38,58 +45,30 @@ class Schema(CGIModel):
             ),
         ),
     ] = None
-    station: ListOrCSVType = Field(
-        None,
-        description=(
-            "Four or Five character station identifier(s) to request data for."
+    station: Annotated[
+        ListOrCSVType | None,
+        Field(
+            description=("Four or Five character station identifier(s)."),
         ),
-    )
-    sts: AwareDatetime = Field(
-        None,
-        description=(
-            "Start timestamp with timezone included to request data for."
+    ] = None
+    sts: Annotated[
+        AwareDatetime | None,
+        Field(
+            description=(
+                "Start timestamp with timezone included to request data for."
+            ),
         ),
-    )
-    year1: int = Field(
-        None,
-        description=(
-            "Year to request data for, this is an alternative to sts/ets."
-        ),
-    )
-    year2: int = Field(
-        None,
-        description=(
-            "Year to request data for, this is an alternative to sts/ets."
-        ),
-    )
-    month1: int = Field(
-        None,
-        description=(
-            "Month to request data for, this is an alternative to sts/ets."
-        ),
-    )
-    month2: int = Field(
-        None,
-        description=(
-            "Month to request data for, this is an alternative to sts/ets."
-        ),
-    )
-    day1: int = Field(
-        None,
-        description=(
-            "Day to request data for, this is an alternative to sts/ets."
-        ),
-    )
-    day2: int = Field(
-        None,
-        description=(
-            "Day to request data for, this is an alternative to sts/ets."
-        ),
-    )
-    hour1: int = Field(0, description="Hour to request data for.")
-    hour2: int = Field(0, description="Hour to request data for.")
-    minute1: int = Field(0, description="Minute to request data for.")
-    minute2: int = Field(0, description="Minute to request data for.")
+    ] = None
+    year1: YEAR_FIELD_OPTIONAL = None
+    year2: YEAR_FIELD_OPTIONAL = None
+    month1: MONTH_FIELD_OPTIONAL = None
+    month2: MONTH_FIELD_OPTIONAL = None
+    day1: DAY_OF_MONTH_FIELD_OPTIONAL = None
+    day2: DAY_OF_MONTH_FIELD_OPTIONAL = None
+    hour1: HOUR_FIELD = 0
+    hour2: HOUR_FIELD = 0
+    minute1: MINUTE_FIELD = 0
+    minute2: MINUTE_FIELD = 0
 
 
 @iemapp(schema=Schema, help=__doc__)
@@ -97,7 +76,6 @@ def application(environ, start_response):
     """Do Something"""
     if environ["sts"] is None or environ["ets"] is None:
         raise IncompleteWebRequest("Both start and end time must be provided!")
-    start_response("200 OK", [("Content-type", "text/plain")])
     params = {
         "sts": environ["sts"],
         "ets": environ["ets"],
@@ -133,4 +111,5 @@ def application(environ, start_response):
                     row[7],
                 )
             )
-    return [sio.getvalue().encode("ascii", "ignore")]
+    start_response("200 OK", [("Content-type", "text/plain")])
+    return sio.getvalue()
