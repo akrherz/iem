@@ -12,6 +12,8 @@ from pyiem.exceptions import (
 from pyiem.network import Table as NetworkTable
 from pyiem.reference import state_names
 
+from iemweb.json.network import NETWORK_RE
+
 WFO_FOURCHAR = ["AFG", "GUM", "AFG", "HFO", "AFC", "AJK"]
 DEFAULT_MINVAL = {"month": 1, "zhour": 0, "hour": 0, "day": 1}
 DEFAULT_MAXVAL = {"month": 12, "zhour": 23, "hour": 23, "day": 31}
@@ -81,6 +83,13 @@ def _station_handler(
     # The network variable tags along and within a non-PHP context,
     # this variable is unset, so we do some more hackery here
     ctx[netname] = fdict.get(netname, opt.get("network"))
+    network = ctx[netname]
+    networks = network if isinstance(network, list) else [network]
+    if network is not None and any(
+        not isinstance(network_id, str) or not NETWORK_RE.fullmatch(network_id)
+        for network_id in networks
+    ):
+        raise BadWebRequest("Invalid network provided")
     # Convience we load up the network metadata
     ntname = f"_nt{_n}"
 

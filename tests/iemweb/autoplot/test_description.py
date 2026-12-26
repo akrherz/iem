@@ -258,6 +258,38 @@ def test_unknown_station_rejected_by_plot_endpoint(
         get_res_by_fmt(plot, "png", {field: station})
 
 
+def test_lowercase_network_rejected_by_plot_endpoint(monkeypatch):
+    """Lowercase network IDs are rejected before fetching station metadata."""
+    monkeypatch.setattr(
+        "iemweb.autoplot.context.NetworkTable",
+        lambda *_args, **_kwargs: pytest.fail(
+            "invalid network must not reach NetworkTable"
+        ),
+    )
+    with pytest.raises(BadWebRequest, match="Invalid network provided"):
+        get_res_by_fmt(
+            184,
+            "xlsx",
+            {"network": "iaclimate", "station": "IATDBQ"},
+        )
+
+
+def test_lowercase_station_rejected_by_plot_endpoint(monkeypatch):
+    """Station identifiers are matched case-sensitively."""
+    monkeypatch.setattr(
+        "iemweb.autoplot.context.NetworkTable",
+        lambda *_args, **_kwargs: SimpleNamespace(
+            sts={"IATDBQ": {"name": "Des Moines"}}
+        ),
+    )
+    with pytest.raises(UnknownStationException):
+        get_res_by_fmt(
+            184,
+            "xlsx",
+            {"network": "IACLIMATE", "station": "iatdbq"},
+        )
+
+
 @pytest.mark.parametrize(
     ("plot", "params", "expected"),
     [
