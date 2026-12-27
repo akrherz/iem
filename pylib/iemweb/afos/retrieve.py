@@ -13,6 +13,8 @@ with minimal latency.
 Changelog
 ~~~~~~~~~
 
+- 2026-12-27: Fixed a bug with Zip files containing duplicated entries as
+  sometimes products are not unique.
 - 2026-09-16: The ``FLW`` pil was added to the ``WAR`` alias collective.
 - 2026-08-07: Added `key_messages_afd`, which operates like the `aviation_afd`
   parameter, but returns the Key Messages section of an AFD product.
@@ -22,10 +24,6 @@ Changelog
   very slow edge query cases.  Please let me know of any variances you find.
 - 2026-04-21: Due to incessant requests made against this service, a 1 second
   per remote IP address throttle is in place for DSM requests.
-- 2026-03-13: After gnashing of teeth about the METARs, a compromise was
-  reached to return only the latest non-MADISHF METAR when requesting just
-  one, but return anything available when requesting more than 1.  Will likely
-  regret this decision as well.
 
 Examples
 ~~~~~~~~
@@ -316,9 +314,18 @@ class Schema(CGIModel):
 def zip_handler(rows: list[tuple]) -> bytes:
     """Stream back a zipfile!"""
     bio = BytesIO()
+    names = []
     with zipfile.ZipFile(bio, "w") as zfp:
         for row in rows:
-            zfp.writestr(f"{row[1]}_{row[2]}.txt", row[0])
+            name = f"{row[1]}_{row[2]}.txt"
+            if name in names:
+                for i in range(1, 100):
+                    new_name = f"{row[1]}_{row[2]}_{i:03.0f}.txt"
+                    if new_name not in names:
+                        name = new_name
+                        break
+            names.append(name)
+            zfp.writestr(name, row[0])
     bio.seek(0)
     return bio.getvalue()
 
