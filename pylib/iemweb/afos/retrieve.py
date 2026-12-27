@@ -314,7 +314,7 @@ class Schema(CGIModel):
 def zip_handler(rows: list[tuple]) -> bytes:
     """Stream back a zipfile!"""
     bio = BytesIO()
-    names = []
+    names = set()
     with zipfile.ZipFile(bio, "w") as zfp:
         for row in rows:
             name = f"{row[1]}_{row[2]}.txt"
@@ -324,7 +324,7 @@ def zip_handler(rows: list[tuple]) -> bytes:
                     if new_name not in names:
                         name = new_name
                         break
-            names.append(name)
+            names.add(name)
             zfp.writestr(name, row[0])
     bio.seek(0)
     return bio.getvalue()
