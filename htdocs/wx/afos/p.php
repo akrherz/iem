@@ -403,6 +403,13 @@ EOM;
                     </div>
                 </fieldset>
                 <div class="d-flex flex-column">
+                    <label for="order" class="form-label mb-0">Product Ordering</label>
+                    <select id="order" name="order">
+                      <option value="asc">Time Ascending</option>
+                      <option value="desc" selected>Time Descending</option>
+                    </select>
+                </div>
+                <div class="d-flex flex-column">
                     <button type="submit" class="btn btn-success btn-sm">Download</button>
                 </div>
             </form>
