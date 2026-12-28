@@ -1,6 +1,4 @@
 <?php
-header("Cache-Control: max-age=600, public");
-
 require_once "../../config/settings.inc.php";
 require_once "../../include/database.inc.php";
 require_once "../../include/sites.php";
@@ -16,6 +14,7 @@ $station3 = substr($station4, 1, 3);
 
 $t = new MyView();
 $t->iemselect2 = true;
+$t->cache_control = 300;
 $t->refresh = 300;
 $t->title = "Terminal Aerodome Forecasts";
 $t->sites_current = "taf";

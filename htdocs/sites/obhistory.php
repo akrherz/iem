@@ -1,7 +1,4 @@
 <?php
-// Aggressive due to incessant bot usage
-header("Cache-Control: max-age=300, public");
-
 // This app apparently is an AI bot playground, so this setting causes the
 // downstream throttle to be more aggressive
 define("THROTTLE_APP", "sites/obhistory");
@@ -24,6 +21,7 @@ if (($metadata["metasite"] ?? null) === "t") {
     $t->render(TEMPLATE);
     exit();
 }
+$t->cache_control = 300;
 
 /**
  * Rip off weather bureau website, but do it better

@@ -1,6 +1,4 @@
 <?php
-header("Cache-Control: max-age=600, public");
-
 // Summary of monthly data from IEMAccess
 require_once "../../config/settings.inc.php";
 require_once "../../include/database.inc.php";
@@ -20,6 +18,7 @@ $network = $ctx->network;
 $metadata = $ctx->metadata;
 
 $t = new MyView();
+$t->cache_control = 600;
 $t->iemselect2 = true;
 $t->title = "Monthly Summaries";
 $t->sites_current = "monthsum";

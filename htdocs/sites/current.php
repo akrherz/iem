@@ -1,6 +1,4 @@
 <?php
-header("Cache-Control: max-age=300, public");
-
 require_once "../../config/settings.inc.php";
 require_once "../../include/database.inc.php";
 require_once "../../include/sites.php";
@@ -13,6 +11,7 @@ $network = $ctx->network;
 $metadata = $ctx->metadata;
 
 $t = new MyView();
+$t->cache_control = 300;
 $t->iemselect2 = true;
 $t->refresh = 60;
 $t->title = "Latest Observation";

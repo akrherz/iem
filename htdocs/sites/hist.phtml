@@ -1,7 +1,4 @@
 <?php
-// Aggressive due to incessant bot usage
-header("Cache-Control: max-age=3600, public");
-
 require_once "../../config/settings.inc.php";
 define("THROTTLE_APP", "sites/obhistory");
 define("THROTTLE_LIMIT", 32);
@@ -17,6 +14,7 @@ $network = $ctx->network;
 $metadata = $ctx->metadata;
 
 $t = new MyView();
+$t->cache_control = 3600;
 $t->sites_current = "calendar";
 
 if ((($metadata["metasite"] ?? null) === "t") && (strpos($network, "CLIMATE") === false)
