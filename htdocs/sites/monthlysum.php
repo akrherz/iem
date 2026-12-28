@@ -18,6 +18,7 @@ $network = $ctx->network;
 $metadata = $ctx->metadata;
 
 $t = new MyView();
+$t->cache_control = 600;
 $t->iemselect2 = true;
 $t->title = "Monthly Summaries";
 $t->sites_current = "monthsum";

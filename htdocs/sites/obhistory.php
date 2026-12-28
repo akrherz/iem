@@ -21,6 +21,7 @@ if (($metadata["metasite"] ?? null) === "t") {
     $t->render(TEMPLATE);
     exit();
 }
+$t->cache_control = 300;
 
 /**
  * Rip off weather bureau website, but do it better

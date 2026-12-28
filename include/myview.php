@@ -2,12 +2,12 @@
 require_once dirname(__FILE__) . "/generators.php";
 
 /* Here lies the dead simple templating engine the IEM uses
- * 
+ *
  * For example
  *     $t = new MyView();
  *     $t->blah = "Hi";
  *     $t->render('single.phtml');
- *     
+ *
  *  http://coding.smashingmagazine.com/2011/10/17/getting-started-with-php-templating/
  */
 class MyView {
@@ -21,6 +21,7 @@ class MyView {
     public bool $jsani = FALSE;
     public ?string $jsextra = null;
     public int $refresh = -1;
+    public int $cache_control = -1;
     public ?string $sites_current = null;
     public ?string $template_dir = null;
     public ?string $title = null;
@@ -40,6 +41,10 @@ class MyView {
             global $get_website_citations;
             $this->content .= $get_website_citations($this->iem_resource);
         }
+        if ($this->cache_control > 0) {
+            header("Cache-Control: max-age={$this->cache_control}, public");
+        }
+
         if (file_exists($this->template_dir.$template_file)) {
             include $this->template_dir.$template_file;  // skipcq
         } else {

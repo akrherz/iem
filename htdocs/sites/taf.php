@@ -14,6 +14,7 @@ $station3 = substr($station4, 1, 3);
 
 $t = new MyView();
 $t->iemselect2 = true;
+$t->cache_control = 300;
 $t->refresh = 300;
 $t->title = "Terminal Aerodome Forecasts";
 $t->sites_current = "taf";
