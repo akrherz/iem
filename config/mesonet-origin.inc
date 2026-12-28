@@ -1,13 +1,6 @@
-# Apache vhost configuration for IEM
+# Apache include directives **without redirects!!**
+# This gets included from mesonet-origin _and_ IEM vhosts
 
-# mod_wsgi is configured from https://github.com/akrherz/iemwebfarm
-# DirectoryIndex index.py
-# WSGIDaemonProcess iemwsgi_ap processes=24 threads=1 display-name=%{GROUP} maximum-requests=100
-
-Include /opt/iemwebfarm/config/vhost_common.conf
-
-ServerName mesonet.agron.iastate.edu
-ServerAlias iem.local
 ServerAdmin akrherz@iastate.edu
 DocumentRoot /opt/iem/htdocs
 
@@ -19,6 +12,7 @@ RewriteEngine On
 # Useful for debugging
 # LogLevel alert rewrite:trace3
 
+# These redirects are OK as they go to non-origin hostnames (ie not Cloudfare)
 Redirect permanent /archive/nexrad https://mesonet-longterm.agron.iastate.edu/archive/nexrad
 Redirect permanent /archive/gempak https://mesonet-longterm.agron.iastate.edu/archive/gempak
 Redirect permanent /archive/raw https://mesonet-longterm.agron.iastate.edu/archive/raw
@@ -171,11 +165,6 @@ ProxyPass /cache http://127.0.0.1:9081/cache
 <Directory "/opt/iem/htdocs/agclimate">
     # Lots of old links out there to bad URIs
     RewriteRule index\.(html|pl|php)$ /agclimate/ [R]
-
-    Redirect /agclimate/daily-pics https://mesonet.agron.iastate.edu/agclimate/daily_pics
-    Redirect /agclimate/daily_pics https://mesonet.agron.iastate.edu/data/agclimate
-    Redirect /agclimate/info.txt https://mesonet.agron.iastate.edu/agclimate/info.phtml
-
     #
     RewriteRule smplot/([0-9]{1,12})/(.*).png$ isusm.py?t=$1&v=$2
     RewriteRule isusm.csv nmp_csv.py
@@ -199,25 +188,6 @@ ProxyPass /cache http://127.0.0.1:9081/cache
     ErrorDocument 503 /api/proxy_error_handler.py
     ErrorDocument 504 /api/proxy_error_handler.py
 </LocationMatch>
-
-# _____________________________________
-# Servicing of /archive/data content
-
-<Proxy "balancer://archive_cluster">
-    # Should be able to connect fast, but sometimes reads lag
-    BalancerMember "http://iem-archive.local" connectiontimeout=5 timeout=30 retry=30
-    BalancerMember "http://iem-archive-backup.local" connectiontimeout=5 timeout=30 retry=30 status=+H
-    ProxySet failontimeout=On
-</Proxy>
-
-<Location "/archive/data">
-    ProxyPreserveHost Off
-    # The primary and backup carry a config to match this iem-archive.conf
-    RequestHeader set "Host" "iem-archive.local"
-
-    ProxyPass "balancer://archive_cluster/archive/data"
-    ProxyPassReverse "balancer://archive_cluster/archive/data"
-</Location>
 
 # ______________________________________
 
