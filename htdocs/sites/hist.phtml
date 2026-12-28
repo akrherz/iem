@@ -1,4 +1,7 @@
 <?php
+// Aggressive due to incessant bot usage
+header("Cache-Control: max-age=3600, public");
+
 require_once "../../config/settings.inc.php";
 define("THROTTLE_APP", "sites/obhistory");
 define("THROTTLE_LIMIT", 32);

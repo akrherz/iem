@@ -1,4 +1,6 @@
 <?php
+header("Cache-Control: max-age=300, public");
+
 require_once "../../config/settings.inc.php";
 require_once "../../include/database.inc.php";
 require_once "../../include/sites.php";

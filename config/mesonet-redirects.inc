@@ -5,3 +5,4 @@
 # These configs should have nginx handling on the origin and not
 # "double-back" to the origin webfarm apache nodes, famous last words...
 Redirect permanent /archive/data https://iem.weather.im/archive/data
+Redirect permanent /sites https://iem.weather.im/sites

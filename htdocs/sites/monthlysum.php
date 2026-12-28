@@ -1,4 +1,6 @@
 <?php
+header("Cache-Control: max-age=600, public");
+
 // Summary of monthly data from IEMAccess
 require_once "../../config/settings.inc.php";
 require_once "../../include/database.inc.php";
