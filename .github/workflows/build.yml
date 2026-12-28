@@ -136,22 +136,19 @@ jobs:
 
     - name: Configure Webfarm Server
       run: |
-        echo '<VirtualHost *:80>' | sudo tee /etc/apache2/sites-enabled/iem.conf > /dev/null
-        cat config/mesonet.inc | sudo tee -a /etc/apache2/sites-enabled/iem.conf > /dev/null
-        echo '</VirtualHost>' | sudo tee -a /etc/apache2/sites-enabled/iem.conf > /dev/null
-
-        # Setup iem-archive
-        sudo cp config/iem-archive.conf /etc/apache2/sites-enabled/iem-archive.conf
+        sudo cp config/00iem.conf /etc/apache2/sites-enabled/iem.conf
+        # ubuntu has rotatelogs in /usr/bin
+        sudo sed -i 's/sbin\/rotatelogs/bin\/rotatelogs/' /etc/apache2/sites-enabled/iem.conf
 
         # ci_tooling places a mod_wsgi conf with startup disabled, we enable it
         sudo sed -i 's/# WSGIImportScript/WSGIImportScript/' /etc/apache2/sites-enabled/mod_wsgi.conf
 
         # restart apache
-        sudo service apache2 restart
+        sudo systemctl restart apache2.service
         sudo systemctl status apache2.service -l
 
-    # - name: Setup upterm session
-    #  if: ${{ matrix.WITH_TEST_DATA == 'test_data' }}
+    #- name: Setup upterm session
+    #  if: ${{ failure() }}
     #  uses: owenthereal/action-upterm@v1
     #  with:
     #    limit-access-to-actor: true
