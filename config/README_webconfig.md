@@ -18,5 +18,6 @@ requests are going to Cloudflare and others answered directly for now.
 | 00iem-origin.conf | The common Apache config shared by vhosts and origin. |
 | 00iem-ssl.conf | The IEM https vhost wrapper. |
 | 00iem.conf | The IEM http vhost wrapper. |
-| mesonet-origin.inc | The Apache origin config include file. |
+| mesonet-common.inc | Config shared between the origin and IEM Vhosts. |
+| mesonet-origin.inc | The Apache config specific to the origin vhost. |
 | mesonet-redirects.inc | The IEM vhost redirects going to Cloudflare -> origin |
