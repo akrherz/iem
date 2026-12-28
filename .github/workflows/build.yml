@@ -142,14 +142,14 @@ jobs:
         sudo sed -i 's/# WSGIImportScript/WSGIImportScript/' /etc/apache2/sites-enabled/mod_wsgi.conf
 
         # restart apache
-        sudo service apache2 restart
+        sudo systemctl restart apache2.service
         sudo systemctl status apache2.service -l
 
-    # - name: Setup upterm session
-    #  if: ${{ matrix.WITH_TEST_DATA == 'test_data' }}
-    #  uses: owenthereal/action-upterm@v1
-    #  with:
-    #    limit-access-to-actor: true
+    - name: Setup upterm session
+      if: ${{ failure() }}
+      uses: owenthereal/action-upterm@v1
+      with:
+        limit-access-to-actor: true
 
     - name: Run IEMWeb Python Check
       if: ${{ matrix.WITH_TEST_DATA == 'test_data' }}
