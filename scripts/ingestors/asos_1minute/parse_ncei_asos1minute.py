@@ -9,7 +9,6 @@ NCEI generates these at about 1530EDT, so we run a bit after that via crontab
 """
 
 import os
-import pathlib
 import re
 import subprocess
 import sys
@@ -216,7 +215,7 @@ def dl_archive(df, dt):
                         resp = None
                         continue
                 if resp is not None:
-                    pathlib.Path(f"{datadir}/{fn}").write_bytes(resp.content)
+                    Path(f"{datadir}/{fn}").write_bytes(resp.content)
                     df.at[station, f"fn{page + 4}"] = f"{datadir}/{fn}"
             else:
                 df.at[station, f"fn{page + 4}"] = f"{datadir}/{fn}"
@@ -410,7 +409,7 @@ def dl_realtime(df, dt, data_month: datetime, page):
                 continue
             f = tar.extractfile(tarinfo.name)
             if f:
-                pathlib.Path(f"{TMPDIR}/{tarinfo.name}").write_bytes(f.read())
+                Path(f"{TMPDIR}/{tarinfo.name}").write_bytes(f.read())
                 # sick
                 df.loc[station, f"fn{page + 4}"] = f"{TMPDIR}/{tarinfo.name}"
 

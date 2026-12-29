@@ -68,6 +68,7 @@ Font: 1, 11, 1, "Courier New"
     help=__doc__,
     content_type="text/plain",
     memcacheexpire=300,
+    cache_control=300,
     memcachekey="/request/grx/iadot_trucks.txt",
 )
 def application(_environ, start_response):

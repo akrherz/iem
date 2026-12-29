@@ -2,7 +2,7 @@
 
 import glob
 import re
-from datetime import date
+from datetime import date, datetime
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -137,6 +137,28 @@ def test_finite_integer_context():
     """Finite fractional integer inputs retain truncation toward zero."""
     cfg = {"arguments": [{"type": "int", "name": "number", "default": 1}]}
     assert get_autoplot_context({"number": "-2.9"}, cfg)["number"] == -2
+
+
+@pytest.mark.parametrize(
+    ("typ", "value", "expected"),
+    [
+        ("date", "2023-02-31", date(2023, 2, 28)),
+        ("date", "2024-02-31", date(2024, 2, 29)),
+        ("datetime", "2023-06-31 1234", datetime(2023, 6, 30, 12, 34)),
+    ],
+)
+def test_context_rectifies_invalid_dates(typ, value, expected):
+    """Date rectification clamps an invalid day to the end of the month."""
+    cfg = {"arguments": [{"type": typ, "name": "when"}]}
+    ctx = get_autoplot_context({"when": value}, cfg, rectify_dates=True)
+    assert ctx["when"] == expected
+
+
+def test_context_does_not_rectify_dates_by_default():
+    """Invalid dates are rejected unless rectification is enabled."""
+    cfg = {"arguments": [{"type": "date", "name": "when"}]}
+    with pytest.raises(IncompleteWebRequest):
+        get_autoplot_context({"when": "2023-02-31"}, cfg)
 
 
 def test_non_finite_integer_returns_client_error(monkeypatch):
