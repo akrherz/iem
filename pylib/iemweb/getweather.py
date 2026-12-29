@@ -22,8 +22,6 @@ from pyiem.templates.iem import TEMPLATE
 from pyiem.web.fields import DAY_OF_MONTH_FIELD, MONTH_FIELD, YEAR_FIELD
 from pyiem.webutil import CGIModel, iemapp
 
-nt = NetworkTable("IACLIMATE", only_online=False)
-
 
 class Schema(CGIModel):
     """See how we are called."""
@@ -79,9 +77,9 @@ def get_values(city, dateStr):
     conn = get_dbconn("coop")
     ccursor = conn.cursor()
     ccursor.execute(query_str, args)
-    if ccursor.rowcount == 0:
-        raise NoDataFound("No Data Found.")
     row = ccursor.fetchone()
+    if row is None:
+        raise NoDataFound("No Data Found.")
     rain = round(float(row[2]), 2)
     try:
         snow = round(float(row[3]), 2)
@@ -167,9 +165,9 @@ def now_get_day(sio, city, ts):
 @iemapp(help=__doc__, schema=Schema)
 def application(environ, start_response):
     """Go Main Go."""
+    nt = NetworkTable("IACLIMATE", only_online=False)
     sio = StringIO()
     sio.write('<a href="/onsite/birthday/">Try another date or city</a><BR>')
-    start_response("200 OK", [("Content-type", "text/html")])
     ctx = {"title": "Weather on Your Birthday"}
 
     city = environ["city"].upper()
@@ -208,4 +206,6 @@ def application(environ, start_response):
     """
     )
     ctx["content"] = sio.getvalue()
-    return [TEMPLATE.render(ctx).encode("ascii")]
+    payload = TEMPLATE.render(ctx)
+    start_response("200 OK", [("Content-type", "text/html")])
+    return payload

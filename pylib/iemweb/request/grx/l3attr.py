@@ -50,14 +50,18 @@ class Schema(CGIModel):
             description="Longitude of radar site according to GR",
         ),
     ] = None
-    max_size: float = Field(
-        default=0,
-        description="Minimum hail size to include",
-    )
-    meso: float = Field(
-        default=-1,
-        description="Minimum MESO size to include",
-    )
+    max_size: Annotated[
+        float,
+        Field(
+            description="Minimum hail size to include",
+        ),
+    ] = 0
+    meso: Annotated[
+        float,
+        Field(
+            description="Minimum MESO size to include",
+        ),
+    ] = -1
     nexrad: Annotated[
         str | None,
         Field(
@@ -66,20 +70,26 @@ class Schema(CGIModel):
             max_length=3,
         ),
     ] = None
-    poh: int = Field(
-        default=0,
-        description="Probability of Hail threshold",
-        ge=0,
-        le=100,
-    )
-    tvs: bool = Field(
-        default=False,
-        description="Include TVS in output",
-    )
-    version: str = Field(
-        default="2",
-        description="Version of Placefile to generate",
-    )
+    poh: Annotated[
+        int,
+        Field(
+            description="Probability of Hail threshold",
+            ge=0,
+            le=100,
+        ),
+    ] = 0
+    tvs: Annotated[
+        bool,
+        Field(
+            description="Include TVS in output",
+        ),
+    ] = False
+    version: Annotated[
+        str,
+        Field(
+            description="Version of Placefile to generate",
+        ),
+    ] = "2"
 
 
 ICONFILE = "https://mesonet.agron.iastate.edu/request/grx/storm_attribute.png"
@@ -310,13 +320,13 @@ def dir2ccwrot(mydir):
 def rabbit_tracks(row, v3):
     """Generate a rabbit track for this attr"""
     res = ""
-    if row["sknt"] is None or row["sknt"] <= 5 or row["drct"] is None:
+    if row.sknt is None or row.sknt <= 5 or row.drct is None:
         return res
     # 5 carrots at six minutes to get 30 minutes?
-    lat0 = row["lat"]
-    lon0 = row["lon"]
-    drct = row["drct"]
-    sknt = row["sknt"]
+    lat0 = row.lat
+    lon0 = row.lon
+    drct = row.drct
+    sknt = row.sknt
     x0, y0 = P3857(lon0, lat0)
     smps = convert_value(sknt, "knot", "meter / second")
     angle = dir2ccwrot(drct)
@@ -331,12 +341,12 @@ def rabbit_tracks(row, v3):
             "Line {\n"
             f"Points = {{ {{ {lat0:.4f}, {lon0:.4f} }}, "
             f"{{ {lats[-1]:.4f}, {lons[-1]:.4f} }} }}\n"
-            f'Hover = "Cell [{row["storm_id"]}]"\n'
+            f'Hover = "Cell [{row.storm_id}]"\n'
             "}\n"
         )
     else:
         res += (
-            f'Line: 1, 0, "Cell [{row["storm_id"]}]"\n'
+            f'Line: 1, 0, "Cell [{row.storm_id}]"\n'
             f"{lat0:.4f}, {lon0:.4f}\n"
             f"{lats[-1]:.4f}, {lons[-1]:.4f}\n"
             "END:\n"
@@ -440,34 +450,33 @@ def produce_content_v3(df: pd.DataFrame, title, titleadd):
         "nIcons = {4, 4}\n"
         "}\n"
     )
-    for _, row in df.iterrows():
+    for row in df.itertuples():
         txt = (
-            f"K{row['nexrad']} [{row['storm_id']}] {row['utc_valid']:%H:%M} "
-            f"Z\\nDrct: {row['drct']} Speed: {row['sknt']} kts\\n"
+            f"K{row.nexrad} [{row.storm_id}] {row.utc_valid:%H:%M} "
+            f"Z\\nDrct: {row.drct} Speed: {row.sknt} kts\\n"
         )
         icon = 9
-        if row["tvs"] != "NONE" or row["meso"] != "NONE":
-            txt += f"TVS: {row['tvs']} MESO: {row['meso']}\\n"
-        if row["poh"] > 0 or row["posh"] > 0:
+        if row.tvs != "NONE" or row.meso != "NONE":
+            txt += f"TVS: {row.tvs} MESO: {row.meso}\\n"
+        if row.poh > 0 or row.posh > 0:  # type: ignore
             txt += (
-                f"POH: {row['poh']} POSH: {row['posh']} "
-                f"MaxSize: {row['max_size']}\\n"
+                f"POH: {row.poh} POSH: {row.posh} MaxSize: {row.max_size}\\n"
             )
             icon = 2
-        if row["meso"] != "NONE":
-            meso = int(row["meso"])
+        if row.meso != "NONE":
+            meso = int(row.meso)  # type: ignore
             if meso < 4:
                 icon = 8
             elif meso < 7:
                 icon = 7
             else:
                 icon = 6
-        if row["tvs"] != "NONE":
+        if row.tvs != "NONE":
             icon = 5
         res += (
             "Icon {\n"
             f"Index = {icon}\n"
-            f"Pos = {{{row['lat']:.4f}, {row['lon']:.4f}}}\n"
+            f"Pos = {{{row.lat:.4f}, {row.lon:.4f}}}\n"
             'Sheet = "1"'
             "\n"
             f'Hover = "{txt}"'
@@ -488,32 +497,31 @@ def produce_content_v2(df: pd.DataFrame, threshold, title, titleadd):
         f'IconFile: 1, 32, 32, 16, 16, "{ICONFILE}"\n'
         'Font: 1, 11, 1, "Courier New"\n'
     )
-    for _, row in df.iterrows():
+    for row in df.itertuples():
         txt = (
-            f"K{row['nexrad']} [{row['storm_id']}] {row['utc_valid']:%H:%M} "
-            f'Z\\n" "Drct: {row["drct"]} Speed: {row["sknt"]} kts\\n'
+            f"K{row.nexrad} [{row.storm_id}] {row.utc_valid:%H:%M} "
+            f"Z\\nDrct: {row.drct} Speed: {row.sknt} kts\\n"
         )
         icon = 9
-        if row["tvs"] != "NONE" or row["meso"] != "NONE":
-            txt += f"TVS: {row['tvs']} MESO: {row['meso']}\\n"
-        if row["poh"] > 0 or row["posh"] > 0:
+        if row.tvs != "NONE" or row.meso != "NONE":
+            txt += f"TVS: {row.tvs} MESO: {row.meso}\\n"
+        if row.poh > 0 or row.posh > 0:  # type: ignore
             txt += (
-                f"POH: {row['poh']} POSH: {row['posh']} "
-                f"MaxSize: {row['max_size']}\\n"
+                f"POH: {row.poh} POSH: {row.posh} MaxSize: {row.max_size}\\n"
             )
             icon = 2
-        if row["meso"] != "NONE":
-            meso = int(row["meso"])
+        if row.meso != "NONE":
+            meso = int(row.meso)  # type: ignore
             if meso < 4:
                 icon = 8
             elif meso < 7:
                 icon = 7
             else:
                 icon = 6
-        if row["tvs"] != "NONE":
+        if row.tvs != "NONE":
             icon = 5
         res += (
-            f"Object: {row['lat']:.4f},{row['lon']:.4f}\n"
+            f"Object: {row.lat:.4f},{row.lon:.4f}\n"
             "Threshold: 999\n"
             f'Icon: 0,0,0,1,{icon},"{txt}"\n'
             "END:\n"

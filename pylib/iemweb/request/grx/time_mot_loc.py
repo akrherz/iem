@@ -168,6 +168,7 @@ def application(environ: dict, start_response: Callable):
     )
     for row in cursor:
         gentext(sio, row, grversion)
+    cursor.close()
     pgconn.close()
     start_response("200 OK", [("Content-type", "text/plain")])
     return sio.getvalue()
