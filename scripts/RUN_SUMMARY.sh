@@ -19,7 +19,7 @@ python plot_sdd.py
 
 cd ../season || exit 1
 python plot_4month_stage4.py
-python plot_cli_jul1_snow.py
+python plot_cli_jul1_snow.py --date="$(date --date '1 day ago' +'%Y-%m-%d')" --realtime
 
 cd ../year || exit 1
 python plot_stage4.py
