@@ -320,13 +320,13 @@ def dir2ccwrot(mydir):
 def rabbit_tracks(row, v3):
     """Generate a rabbit track for this attr"""
     res = ""
-    if row["sknt"] is None or row["sknt"] <= 5 or row["drct"] is None:
+    if row.sknt is None or row.sknt <= 5 or row.drct is None:
         return res
     # 5 carrots at six minutes to get 30 minutes?
-    lat0 = row["lat"]
-    lon0 = row["lon"]
-    drct = row["drct"]
-    sknt = row["sknt"]
+    lat0 = row.lat
+    lon0 = row.lon
+    drct = row.drct
+    sknt = row.sknt
     x0, y0 = P3857(lon0, lat0)
     smps = convert_value(sknt, "knot", "meter / second")
     angle = dir2ccwrot(drct)
@@ -341,12 +341,12 @@ def rabbit_tracks(row, v3):
             "Line {\n"
             f"Points = {{ {{ {lat0:.4f}, {lon0:.4f} }}, "
             f"{{ {lats[-1]:.4f}, {lons[-1]:.4f} }} }}\n"
-            f'Hover = "Cell [{row["storm_id"]}]"\n'
+            f'Hover = "Cell [{row.storm_id}]"\n'
             "}\n"
         )
     else:
         res += (
-            f'Line: 1, 0, "Cell [{row["storm_id"]}]"\n'
+            f'Line: 1, 0, "Cell [{row.storm_id}]"\n'
             f"{lat0:.4f}, {lon0:.4f}\n"
             f"{lats[-1]:.4f}, {lons[-1]:.4f}\n"
             "END:\n"
