@@ -232,6 +232,35 @@ def liner(fn):
     return open(fn, encoding="utf-8", errors="ignore")
 
 
+def _merge_page2(data, lines, metadata):
+    """Keep last-row semantics except for a duplicate blank amount."""
+    first = {}
+    for ln in lines:
+        d = p2_parser(ln, metadata)
+        if d is None or d["valid"] <= metadata["archive_end"]:
+            continue
+        ts = d["valid"]
+        res = data.setdefault(ts, {})
+        if ts not in first:
+            first[ts] = ln
+        else:
+            # A third or later row always takes precedence as before.
+            prev = first[ts]
+            first[ts] = None
+            if (
+                prev is not None
+                and res["precip"] is not None
+                and d["precip"] is None
+                and len(prev.rstrip("\r\n")) >= 102
+                and re.fullmatch(r"  0\.[0-9]{2} ", prev[42:49])
+                and ln.rstrip("\r\n")
+                == (prev[:43] + " " * 5 + prev[48:]).rstrip("\r\n")
+            ):
+                # DSI-6406 uses spaces for missing data. Never infer zero.
+                d["precip"] = res["precip"]
+        res.update(d)
+
+
 def runner(pgconn, metadata, station):
     """Do the work prescribed."""
     if not os.path.isfile(metadata["fn5"]) or not os.path.isfile(
@@ -252,12 +281,7 @@ def runner(pgconn, metadata, station):
             continue
         data[d["valid"]] = d
 
-    for ln in liner(metadata["fn6"]):
-        d = p2_parser(ln, metadata)
-        if d is None or d["valid"] <= metadata["archive_end"]:
-            continue
-        res = data.setdefault(d["valid"], {})
-        res.update(d)
+    _merge_page2(data, liner(metadata["fn6"]), metadata)
 
     if not data:
         LOG.debug(
@@ -501,6 +525,39 @@ def test_p1_shifted_wind():
     ]:
         res = p1_parser(prefix + tail, metadata)
         assert tuple(res.get(k) for k in keys) == expected, tail
+
+
+def test_page2_duplicate_amount():
+    """Only a literal blank on an otherwise identical pair can yield."""
+    metadata = {"utc_direction": 1, "archive_end": DT1980}
+    head = "03974KAAO AAO2022111823470547   NP  0000   "
+    tail = "              39997   28.840  28.848           22    8"
+    blank = head + "     " + tail
+    dry = head + " 0.00" + tail
+    wet = head + " 0.01" + tail
+
+    def merge(*lines):
+        data = {}
+        _merge_page2(data, lines, metadata)
+        return data[utc(2022, 11, 19, 5, 47)]
+
+    for line in [dry, wet]:
+        assert merge(line, blank) == merge(blank, line) == merge(line)
+    assert merge(blank)["precip"] is None
+    assert merge(dry, wet) == merge(wet)
+    assert merge(wet, dry) == merge(dry)
+    assert merge(wet, dry, blank) == merge(blank)
+    assert merge(wet, blank, blank) == merge(blank)
+    for other in [
+        blank.replace("28.840", "28.845"),
+        blank.replace("39997", "39998"),
+        blank.replace(" NP ", " R- "),
+        blank[:48],
+        head + " [M] " + tail,
+        head + " 9.99" + tail,
+        head + " bad " + tail,
+    ]:
+        assert merge(wet, other) == merge(other)
 
 
 def test_parser():
