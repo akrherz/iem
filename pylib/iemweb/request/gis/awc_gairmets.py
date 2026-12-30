@@ -141,4 +141,4 @@ def application(environ, start_response):
     """Do something fun!"""
     if environ["sts"] is None or environ["ets"] is None:
         raise IncompleteWebRequest("Start and End Time are required!")
-    return [run(environ, start_response)]
+    return run(environ, start_response)

@@ -165,7 +165,7 @@ def run(environ, start_response: Callable):
         shxio = BytesIO()
         dbfio = BytesIO()
 
-        with shapefile.Writer(shp=shpio, shx=shxio, dbf=dbfio) as shp:
+        with shapefile.Writer(shp=shpio, shx=shxio, dbf=dbfio) as shp:  # type: ignore
             # C is ASCII characters
             # N is a double precision integer limited to around 18 characters
             #   length

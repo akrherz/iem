@@ -176,4 +176,4 @@ def application(environ, start_response):
     query: Schema = environ["_cgimodel_schema"]
     if query.sts is None or query.ets is None:
         raise IncompleteWebRequest("GET start or end time parameters missing")
-    return [run(query, start_response)]
+    return run(query, start_response)

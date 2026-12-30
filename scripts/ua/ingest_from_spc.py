@@ -210,7 +210,7 @@ def main(valid, station):
                 LOG.warning("skipping locked %s", sid)
                 continue
             # arb decision that we have enough data already
-            if obs.loc[sid, "nullcnt"] < 10 < obs.loc[sid, "count"]:
+            if obs.loc[sid, "nullcnt"] < 10 < obs.loc[sid, "count"]:  # type: ignore
                 continue
         progress.set_description(sid)
         spc_station = sid.removeprefix("K")

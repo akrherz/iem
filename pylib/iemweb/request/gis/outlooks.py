@@ -189,4 +189,4 @@ def application(environ, start_response):
             "Requests are limited to 10 outlook years at a time."
         )
     ctx = get_context(environ)
-    return [run(ctx, start_response)]
+    return run(ctx, start_response)

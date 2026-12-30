@@ -57,7 +57,7 @@ def main():
                 archive_begin,
             ),
         )
-        segid = cursor.fetchone()[0]
+        segid = cursor.fetchone()[0]  # type: ignore
         cursor.execute(
             """
             UPDATE roads_base
@@ -76,7 +76,11 @@ def main():
         """,
             (segid,),
         )
-        wfo = cursor.fetchone()[0]
+        row = cursor.fetchone()
+        if row is None:
+            wfo = None
+        else:
+            wfo = row[0]
         cursor.execute(
             "UPDATE roads_base SET wfo = %s WHERE segid = %s", (wfo, segid)
         )

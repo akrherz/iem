@@ -37,7 +37,7 @@ def main(network, station):
     if not os.path.isdir(mydir):
         os.makedirs(mydir)
     fn = f"{mydir}/{station}_yearly.png"
-    res: Figure = windrose(  # type: ignore
+    res: Figure = windrose(
         station,
         database=database,
         sname=nt.sts[station]["name"],
@@ -46,7 +46,7 @@ def main(network, station):
     res.savefig(fn)
     for month in range(1, 13):
         fn = f"{mydir}/{station}_{month_abbr[month].lower()}.png"
-        res: Figure = windrose(  # type: ignore
+        res: Figure = windrose(
             station,
             months=[
                 month,

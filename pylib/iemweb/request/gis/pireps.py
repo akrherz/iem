@@ -169,7 +169,7 @@ def run(query: Schema, start_response: Callable):
         shxio = BytesIO()
         dbfio = BytesIO()
 
-        with shapefile.Writer(shx=shxio, dbf=dbfio, shp=shpio) as shp:
+        with shapefile.Writer(shx=shxio, dbf=dbfio, shp=shpio) as shp:  # type: ignore
             shp.field("VALID", "C", 12)
             shp.field("URGENT", "C", 1)
             shp.field("AIRCRAFT", "C", 40)

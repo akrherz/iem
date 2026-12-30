@@ -140,4 +140,4 @@ def application(environ, start_response):
     )
 
     with tempfile.TemporaryDirectory() as tmpdir:
-        return [workflow(tmpdir, valid, environ["period"], start_response)]
+        return workflow(tmpdir, valid, environ["period"], start_response)

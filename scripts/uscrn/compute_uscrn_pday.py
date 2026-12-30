@@ -71,7 +71,7 @@ def run(valid: datetime):
             LOG.info("Adding summary table entry for %s %s", iemid, valid)
             icursor.execute(
                 f"INSERT into summary_{valid.year}(iemid, day) "
-                "VALUES (%s, %s)",
+                "VALUES (%s, %s)",  # type: ignore
                 (iemid, valid.date()),
             )
             _do_update(icursor, valid, iemid, precip)

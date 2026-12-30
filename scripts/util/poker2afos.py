@@ -479,7 +479,7 @@ def process(order):
                 f"""
                 DELETE from {table} WHERE pil = %s and
                 entered = %s and source = %s and data = %s
-            """,
+            """,  # type: ignore
                 (prod.afos, prod.valid, prod.source, bulletin),
             )
             deletes += cursor.rowcount
@@ -487,7 +487,7 @@ def process(order):
                 f"""
                 INSERT into {table}
                 (data, pil, entered, source, wmo) values (%s,%s,%s,%s,%s)
-            """,
+            """,  # type: ignore
                 (bulletin, prod.afos, prod.valid, prod.source, prod.wmo),
             )
             inserts += 1

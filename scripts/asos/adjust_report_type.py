@@ -60,7 +60,7 @@ def main(dt: datetime):
         if gdf["rcount"].max() == 1 and gdf["rcount"].sum() == 24:
             continue
         # Life choices
-        if len(station) == 4 and gdf["rcount"].sum() == 0:
+        if len(station) == 4 and gdf["rcount"].sum() == 0:  # type: ignore
             arbpick(asosdb, sts.year, station, gdf)
             continue
         # Look for situation of having specials, but no routine
