@@ -369,7 +369,7 @@ def application(environ: dict, start_response: Callable):
         shxio = BytesIO()
         dbfio = BytesIO()
 
-        with shapefile.Writer(shp=shpio, shx=shxio, dbf=dbfio) as shp:
+        with shapefile.Writer(shp=shpio, shx=shxio, dbf=dbfio) as shp:  # type: ignore
             shp.field("VALID", "C", 12)
             shp.field("MAG", "F", 5, 2)
             shp.field("WFO", "C", 3)

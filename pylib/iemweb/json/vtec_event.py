@@ -176,20 +176,20 @@ def run(environ: dict) -> str:
     res["utc_expire"] = df["utc_expire"].max().strftime(ISO8601)
 
     res["ugcs"] = []
-    for _, row in df.iterrows():
+    for row in df.itertuples():
         res["ugcs"].append(
             {
-                "ugc": row["ugc"],
-                "name": row["name"],
-                "status": row["status"],
-                "hvtec_nwsli": row["hvtec_nwsli"],
-                "utc_product_issue": row["utc_product_issue"].strftime(
+                "ugc": row.ugc,
+                "name": row.name,
+                "status": row.status,
+                "hvtec_nwsli": row.hvtec_nwsli,
+                "utc_product_issue": row.utc_product_issue.strftime(  # type: ignore
                     ISO8601
                 ),
-                "utc_issue": row["utc_issue"].strftime(ISO8601),
-                "utc_init_expire": row["utc_init_expire"].strftime(ISO8601),
-                "utc_expire": row["utc_expire"].strftime(ISO8601),
-                "utc_updated": row["utc_updated"].strftime(ISO8601),
+                "utc_issue": row.utc_issue.strftime(ISO8601),  # type: ignore
+                "utc_init_expire": row.utc_init_expire.strftime(ISO8601),  # type: ignore
+                "utc_expire": row.utc_expire.strftime(ISO8601),  # type: ignore
+                "utc_updated": row.utc_updated.strftime(ISO8601),  # type: ignore
             }
         )
     return json.dumps(res)

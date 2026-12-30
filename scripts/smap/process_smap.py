@@ -45,7 +45,7 @@ def main():
     iemre_sm_pm = reproject2iemre(
         sm_latlon[:],
         sm_latlon.rio.transform(),
-        sm_latlon.rio.crs,
+        sm_latlon.rio.crs,  # type: ignore
     )
 
     mp = MapPlot(
@@ -55,8 +55,8 @@ def main():
     mp.imshow(
         iemre_sm_pm,
         nav.affine,
-        nav.crs,
-        clevs=np.arange(0, 0.51, 0.1),
+        nav.crs,  # type: ignore
+        clevs=np.arange(0, 0.51, 0.1),  # type: ignore
         extend="neither",
         clip_on=False,
         cmap=get_cmap("rainbow_r"),

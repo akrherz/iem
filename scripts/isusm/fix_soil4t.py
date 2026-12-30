@@ -9,7 +9,7 @@ from datetime import UTC, date, datetime
 import click
 import pandas as pd
 import requests
-from pyiem.database import sql_helper, with_sqlalchemy_conn
+from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.network import Table as NetworkTable
 from pyiem.util import convert_value, logger
 from sqlalchemy.engine import Connection
@@ -70,10 +70,10 @@ def do_checks(
 ):
     # We'll take any value
     obcol = f"ob_{col}"
-    for station, row in qcdf.iterrows():
+    for station, row in qcdf.iterrows():  # type: ignore
         # If Ob is None, we have no choice
         if pd.isna(row[obcol]) or row["force_qc"]:
-            setval(conn, qcdf, station, col, row[obcol], dt, row[col], "E")
+            setval(conn, qcdf, station, col, row[obcol], dt, row[col], "E")  # type: ignore
             continue
         # Passes if value within 2 C of IEMRE
         if abs(row[obcol] - row[col]) <= 2:
@@ -85,7 +85,7 @@ def do_checks(
                 row[col],
             )
             # Set the QC value to observed value
-            setval(conn, qcdf, station, col, row[obcol], dt, row[obcol], "P")
+            setval(conn, qcdf, station, col, row[obcol], dt, row[obcol], "P")  # type: ignore
             continue
         # Passes if within bounds of Iowa values
         if qcdf[col].min() <= row[obcol] <= qcdf[col].max():
@@ -97,7 +97,7 @@ def do_checks(
                 row[col],
             )
             # Set the QC value to observed value
-            setval(conn, qcdf, station, col, row[obcol], dt, row[obcol], "P")
+            setval(conn, qcdf, station, col, row[obcol], dt, row[obcol], "P")  # type: ignore
             continue
         # Passes if bulk qc failed and we aren't forcing it for this row
         if not force_qc and not row["force_qc"]:
@@ -110,7 +110,7 @@ def do_checks(
             )
             continue
         # We fail
-        setval(conn, qcdf, station, col, row[obcol], dt, row[col], "E")
+        setval(conn, qcdf, station, col, row[obcol], dt, row[col], "E")  # type: ignore
 
 
 def passes_bulk_check(qcdf: pd.DataFrame) -> bool:
@@ -144,10 +144,7 @@ def passes_bulk_check(qcdf: pd.DataFrame) -> bool:
     return passes
 
 
-@with_sqlalchemy_conn("isuag")
-def update_hourly(
-    station: str, dt: date, nt: NetworkTable, conn: Connection | None = None
-):
+def update_hourly(station: str, dt: date, nt: NetworkTable, conn: Connection):
     """If we have estimated daily data, we need to update hourly verbatim.."""
     # Go fetch me the IEMRE value!
     uri = (
@@ -175,10 +172,7 @@ def update_hourly(
     conn.commit()
 
 
-@with_sqlalchemy_conn("isuag")
-def check_date(
-    dt: date, nt: NetworkTable, conn: Connection | None = None
-) -> pd.DataFrame:
+def check_date(dt: date, nt: NetworkTable, conn: Connection) -> pd.DataFrame:
     """Look this date over and compare with IEMRE."""
     res = conn.execute(
         sql_helper("""
@@ -259,13 +253,15 @@ def check_date(
 def main(dt: datetime, dumpfilename: str | None = None):
     """Go Main Go."""
     nt = NetworkTable("ISUSM", only_online=False)
-    qcdf = check_date(dt.date(), nt)
+    with get_sqlalchemy_conn("isuag") as conn:
+        qcdf = check_date(dt.date(), nt, conn)
     if dumpfilename:
         LOG.info("Writing dataset to %s", dumpfilename)
         qcdf.to_csv(dumpfilename)
-    for station in qcdf[qcdf["update_hourly"]].index:
-        LOG.info("Updating hourly for %s with IEMRE verbatim", station)
-        update_hourly(station, dt.date(), nt)
+    with get_sqlalchemy_conn("isuag") as conn:
+        for station in qcdf[qcdf["update_hourly"]].index:
+            LOG.info("Updating hourly for %s with IEMRE verbatim", station)
+            update_hourly(station, dt.date(), nt, conn)
 
 
 if __name__ == "__main__":

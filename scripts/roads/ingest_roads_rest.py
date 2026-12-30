@@ -106,25 +106,25 @@ def export_shapefile(txn, valid: datetime):
     LOG.info("Exporting for %s", valid)
     os.chdir("/tmp")
     shp = shapefile.Writer("iaroad_cond")
-    shp.field("SEGID", "N", 6, 0)  # type: ignore
-    shp.field("MAJOR", "C", 10, 0)  # type: ignore
-    shp.field("MINOR", "C", 128, 0)  # type: ignore
-    shp.field("US1", "N", 4, 0)  # type: ignore
-    shp.field("ST1", "N", 4, 0)  # type: ignore
-    shp.field("INT1", "N", 4, 0)  # type: ignore
-    shp.field("TYPE", "N", 4, 0)  # type: ignore
-    shp.field("VALID", "C", 12, 0)  # type: ignore
-    shp.field("COND_CODE", "N", 4, 0)  # type: ignore
-    shp.field("COND_TXT", "C", 120, 0)  # type: ignore
-    shp.field("BAN_TOW", "C", 1, 0)  # type: ignore
-    shp.field("LIM_VIS", "C", 1, 0)  # type: ignore
+    shp.field("SEGID", "N", 6, 0)
+    shp.field("MAJOR", "C", 10, 0)
+    shp.field("MINOR", "C", 128, 0)
+    shp.field("US1", "N", 4, 0)
+    shp.field("ST1", "N", 4, 0)
+    shp.field("INT1", "N", 4, 0)
+    shp.field("TYPE", "N", 4, 0)
+    shp.field("VALID", "C", 12, 0)
+    shp.field("COND_CODE", "N", 4, 0)
+    shp.field("COND_TXT", "C", 120, 0)
+    shp.field("BAN_TOW", "C", 1, 0)
+    shp.field("LIM_VIS", "C", 1, 0)
 
     txn.execute(
         "select b.*, c.*, b.geom from roads_base b, roads_current c "
         "WHERE b.segid = c.segid and valid is not null and b.geom is not null"
     )
     for row in txn:
-        multiline: MultiLineString = loads(row["geom"], hex=True)
+        multiline: MultiLineString = loads(row["geom"], hex=True)  # type: ignore
         shp.line([list(zip(*multiline.geoms[0].xy, strict=True))])
         shp.record(
             row["segid"],

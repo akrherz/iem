@@ -178,7 +178,7 @@ def test_non_finite_integer_returns_client_error(monkeypatch):
         Schema(p=184, fmt="txt", q="year:inf::_cb:1"),
     )
     assert status == "400 Bad Request"
-    assert "inf" in content
+    assert "inf" in str(content)
 
 
 @pytest.mark.parametrize(
