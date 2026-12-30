@@ -33,7 +33,10 @@ if not os.path.isdir(TMPDIR):
 
 REAL_RE = re.compile(r"^\-?\d+\.\d+$")
 INT_RE = re.compile(r"^\-?\d+$")
-RUNWAY_RE = re.compile(r" \d+\s\d+\+?\s*$")
+RUNWAY_RE = re.compile(r" \d+\s(?:\d+\+?|FFF)\s*$")
+# A bracketed digit can occupy the D/N position after a visibility
+# coefficient. Only discard it when four wind integers follow.
+VIS_DIGIT_RE = re.compile(r"(\d\.\d+\]? ?)\[\d\](?=(?:\s+\d+){4}\s*$)")
 DT1980 = utc(1980, 1, 1)
 
 
@@ -131,7 +134,10 @@ def p1_parser(line, metadata) -> dict | None:
     if res["valid"] is None:
         return None
     # Ignore [], but leave spaces in their place
-    ln = line[30:].replace("[", " ").replace("]", " ").strip()
+    ln = line[30:]
+    if "[" in ln:
+        ln = VIS_DIGIT_RE.sub(r"\1 ", ln)
+    ln = ln.replace("[", " ").replace("]", " ").strip()
     # The runway pattern at the end causes pain, remove 90% of the trouble
     ln = re.sub(RUNWAY_RE, " _", ln)
     # Split the rest into tokens
@@ -476,6 +482,25 @@ def test_timestamp():
     assert res == utc(2001, 10, 1, 6)
     res = tstamp2dt("2001100123000500", {"utc_direction": 1})
     assert res == utc(2001, 10, 2, 5)
+
+
+def test_p1_shifted_wind():
+    """Visibility flags and runway IDs must stay out of the wind fields."""
+    metadata = {"utc_direction": 1}
+    keys = ("drct", "sknt", "gust_drct", "gust_sknt")
+    prefix = "13920KFOE FOE2022112517312331 "
+    for tail, expected in [
+        ("0.071 [6]    123  2 116  3", (123, 2, 116, 3)),
+        ("[ 0.000][2]   93  2  96  3", (93, 2, 96, 3)),
+        ("0.251 N     11 39  19 53  31 FFF", (11, 39, 19, 53)),
+        ("0.095 N    284  1 274  1  13 FFF", (284, 1, 274, 1)),
+        ("0.130 D    128  9 136 13  31 60+", (128, 9, 136, 13)),
+        ("0.000 [D]    6  2   1  3", (6, 2, 1, 3)),
+        ("0.000    [6]  2   1  3", (6, 2, 1, 3)),
+        ("0.000 D    [ 6  2   1  3 ]", (6, 2, 1, 3)),
+    ]:
+        res = p1_parser(prefix + tail, metadata)
+        assert tuple(res.get(k) for k in keys) == expected, tail
 
 
 def test_parser():
