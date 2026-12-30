@@ -506,7 +506,9 @@ def test_p1_shifted_wind():
 def test_parser():
     """test things"""
     metadata = {"utc_direction": 1}
-    with open("p1_examples.txt", encoding="utf-8") as fh:
+    with open(
+        Path(__file__).parent / "p1_examples.txt", encoding="utf-8"
+    ) as fh:
         p1_examples = fh.readlines()
     for i, ex in enumerate(p1_examples):
         res = p1_parser(ex, metadata)
@@ -519,7 +521,9 @@ def test_parser():
             assert abs(float(res["drct"]) - 305.0) < 0.01
         if i in [26, 27]:
             assert res.get("drct") is None
-    with open("p2_examples.txt", encoding="utf-8") as fh:
+    with open(
+        Path(__file__).parent / "p2_examples.txt", encoding="utf-8"
+    ) as fh:
         p2_examples = fh.readlines()
     for i, ex in enumerate(p2_examples):
         res = p2_parser(ex, metadata)

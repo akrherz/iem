@@ -181,6 +181,9 @@ jobs:
     - name: Test PHP webscripts
       run: pytest -n 4 -o parametrize_long_str_id_strategy=legacy tests/test_php.py
 
+    - name: Test scripts
+      run: python -m pytest scripts/ingestors/asos_1minute/parse_ncei_asos1minute.py
+
     - name: View Apache Logs
       if: ${{ failure() }}
       run: |
