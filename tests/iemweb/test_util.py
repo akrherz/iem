@@ -15,10 +15,10 @@ from pyiem.util import utc
 
 
 def test_vtec_year_cache_control():
-    """Test that only prior year events are cacheable."""
+    """Test the logic."""
     year = utc().year
     assert vtec_year_cache_control({"year": year - 1}) == 86400
-    assert vtec_year_cache_control({"year": year}) is None
+    assert vtec_year_cache_control({"year": year}) == 60
 
 
 def test_tms_handler_failure(wsgi_client):
