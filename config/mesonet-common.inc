@@ -4,7 +4,8 @@ ServerAdmin akrherz@iastate.edu
 DocumentRoot /opt/iem/htdocs
 
 # http://enable-cors.org/server_apache.html
-Header set Access-Control-Allow-Origin "*"
+# always then applies to redirects
+Header always set Access-Control-Allow-Origin "*"
 
 # RewriteEngine is not enabled for vhosts by default
 RewriteEngine On
