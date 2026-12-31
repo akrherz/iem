@@ -19,7 +19,7 @@ export PYTHONFAULTHANDLER=1
 # Keep request-count recycling enabled to cap Python memory leaks. Gunicorn
 # rotates individual workers instead of restarting an embedded Apache stack.
 exec "${CONDA_PREFIX}/bin/gunicorn" \
-    --bind "127.0.0.1:${PORT}" \
+    --bind "0.0.0.0:${PORT}" \
     --no-control-socket \
     --workers 3 \
     --worker-class gthread \
