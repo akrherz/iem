@@ -14,7 +14,6 @@ requests are going to Cloudflare and others answered directly for now.
 ## Configuration Files
 
 | Filename | Purpose |
-| 00iem-nginx.conf | The nginx config on anticyclone routing to origins or other local resources. |
 | 00iem-origin.conf | The common Apache config shared by vhosts and origin. |
 | 00iem-ssl.conf | The IEM https vhost wrapper. |
 | 00iem.conf | The IEM http vhost wrapper. |
