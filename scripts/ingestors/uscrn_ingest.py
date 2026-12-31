@@ -152,9 +152,7 @@ def process_file(icursor, ocursor, year, filename, size, reprocess):
             200,
         )
         ob.data["sknt"] = is_within(
-            (float(row["SMPS"]) * units("m/s"))
-            .to(units("miles per hour"))
-            .magnitude,
+            (float(row["SMPS"]) * units("m/s")).to(units("knots")).magnitude,
             0,
             200,
         )
