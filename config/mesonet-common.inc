@@ -149,15 +149,6 @@ Alias /tmp /var/webtmp
     RewriteRule wwa.cgi /cgi-bin/mapserv/mapserv.fcgi?map=/opt/iem/data/wms/us/wwa.map& [QSA,L]
 </Directory>
 
-<Proxy "http://127.0.0.1:9081/*">
-    # Attempt to reduce random proxy noise
-    ProxySet connectiontimeout=5 timeout=55 retry=0 disablereuse=On
-</Proxy>
-
-ProxyPass /c http://127.0.0.1:9081/c
-ProxyPass /cache http://127.0.0.1:9081/cache
-
-
 <Directory "/opt/iem/htdocs/GIS">
     RewriteRule vtec_(.*).png radmap.php?layers[]=places&layers[]=nexrad&layers[]=cities&layers[]=interstates&layers[]=uscounties&vtec=$1&width=797&height=400
 </Directory>
@@ -175,19 +166,6 @@ ProxyPass /cache http://127.0.0.1:9081/cache
     RewriteRule datasets/?$ datasets.php [QSA]
 </Directory>
 
-<LocationMatch "/api/1">
-    # As a reminder, we are going via this route to take advantage of caching
-    # port 8080 is nginx, which proxies to fastapi on 8000
-    # Always immediately retry a connection
-    # We wait up to 5 seconds to connect to the remote server
-    # We wait up to 60 seconds for the remote server to respond
-    ProxyPass "http://iem-web-services.agron.iastate.edu:8080" retry=0 connectiontimeout=5 timeout=60
-    ProxyPassReverse "http://iem-web-services.agron.iastate.edu:8080"
-    ProxyErrorOverride On 502 503 504
-    ErrorDocument 502 /api/proxy_error_handler.py
-    ErrorDocument 503 /api/proxy_error_handler.py
-    ErrorDocument 504 /api/proxy_error_handler.py
-</LocationMatch>
 
 # _____________________________________
 # Servicing of /archive/data content

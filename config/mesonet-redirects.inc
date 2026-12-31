@@ -4,3 +4,8 @@
 
 # These configs should have nginx handling on the origin and not
 # "double-back" to the origin webfarm apache nodes, famous last words...
+Redirect permanent /api/1 https://iem.weather.im/api/1
+Redirect permanent /json/ https://iem.weather.im/json/
+Redirect permanent /c/ https://iem.weather.im/c/
+Redirect permanent /cache/ https://iem.weather.im/cache/
+Redirect permanent /geojson/ https://iem.weather.im/geojson/
