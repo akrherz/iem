@@ -157,6 +157,7 @@ Alias /tmp /var/webtmp
 ProxyPass /c http://127.0.0.1:9081/c
 ProxyPass /cache http://127.0.0.1:9081/cache
 
+
 <Directory "/opt/iem/htdocs/GIS">
     RewriteRule vtec_(.*).png radmap.php?layers[]=places&layers[]=nexrad&layers[]=cities&layers[]=interstates&layers[]=uscounties&vtec=$1&width=797&height=400
 </Directory>
@@ -187,6 +188,25 @@ ProxyPass /cache http://127.0.0.1:9081/cache
     ErrorDocument 503 /api/proxy_error_handler.py
     ErrorDocument 504 /api/proxy_error_handler.py
 </LocationMatch>
+
+# _____________________________________
+# Servicing of /archive/data content
+
+<Proxy "balancer://archive_cluster">
+    # Should be able to connect fast, but sometimes reads lag
+    BalancerMember "http://iem-archive.local" connectiontimeout=5 timeout=30 retry=30
+    BalancerMember "http://iem-archive-backup.local" connectiontimeout=5 timeout=30 retry=30 status=+H
+    ProxySet failontimeout=On
+</Proxy>
+
+<Location "/archive/data">
+    ProxyPreserveHost Off
+    # The primary and backup carry a config to match this iem-archive.conf
+    RequestHeader set "Host" "iem-archive.local"
+
+    ProxyPass "balancer://archive_cluster/archive/data"
+    ProxyPassReverse "balancer://archive_cluster/archive/data"
+</Location>
 
 # ______________________________________
 
