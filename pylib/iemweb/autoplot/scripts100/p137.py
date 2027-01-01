@@ -107,17 +107,17 @@ def plotter(ctx: Params):
     # Need to cull current year
     if date.today().month < 8:
         for col in ["summer", "summer_end_doy", "summer_end"]:
-            df.at[date.today().year, col] = None
+            df.loc[date.today().year, col] = None
     if date.today().month < 2:
         for col in ["winter", "winter_end_doy", "winter_end"]:
-            df.at[date.today().year, col] = None
+            df.loc[date.today().year, col] = None
     df["spring_length"] = df["summer_end_doy"] - 91 - df["winter_end_doy"]
     # fall is a bit tricker
     df["fall_length"] = None
     df.loc[df.index[:-1], "fall_length"] = (
-        (df["winter_end_doy"].values[1:] + 365)
+        (df["winter_end_doy"].to_numpy()[1:] + 365)
         - 91
-        - df["summer_end_doy"].values[:-1]
+        - df["summer_end_doy"].to_numpy()[:-1]
     )
 
     df["fall_length"] = pd.to_numeric(df["fall_length"])
@@ -143,23 +143,23 @@ def plotter(ctx: Params):
     for yr in range(year, year + 3):
         if yr not in df.index:
             continue
-        dt = df.at[yr, "winter_end"]
-        val = df.at[yr, "winter"]
+        dt = df.loc[yr, "winter_end"]
+        val = df.loc[yr, "winter"]
         if pd.notna(dt):
             ax[0].text(
                 dt,
-                val - 1,
+                val - 1,  # type: ignore
                 f"{dt:%-d %b} {val:.1f}°F",
                 ha="center",
                 va="top",
                 bbox=dict(color="white", boxstyle="square,pad=0"),
             )
-        dt = df.at[yr, "summer_end"]
-        val = df.at[yr, "summer"]
+        dt = df.loc[yr, "summer_end"]
+        val = df.loc[yr, "summer"]
         if pd.notna(dt):
             ax[0].text(
                 dt,
-                val + 1,
+                val + 1,  # type: ignore
                 f"{dt:%-d %b} {val:.1f}°F",
                 ha="center",
                 va="bottom",
@@ -168,10 +168,10 @@ def plotter(ctx: Params):
 
     df2 = df.dropna()
     p2col = "winter_end_doy" if season == "spring" else "summer_end_doy"
-    slp, intercept, r, _, _ = stats.linregress(
-        df2.index.values, df2[p2col].values
+    slp, intercept, r, _, _ = stats.linregress(  # type: ignore
+        df2.index.to_numpy(), df2[p2col].to_numpy()
     )
-    ax[1].scatter(df.index.values, df[p2col].values)
+    ax[1].scatter(df.index.to_numpy(), df[p2col].to_numpy())
     ax[1].grid(True)
     # Do labelling
     yticks = []
@@ -205,7 +205,9 @@ def plotter(ctx: Params):
     ax[1].set_ylim(bottom=ax[1].get_ylim()[0] - 10)
 
     p3col = "spring_length" if season == "spring" else "fall_length"
-    slp, intercept, r, _, _ = stats.linregress(df2.index.values, df2[p3col])
+    slp, intercept, r, _, _ = stats.linregress(  # type: ignore
+        df2.index.to_numpy(), df2[p3col]
+    )
     ax[2].scatter(df.index.values, df[p3col])
     ax[2].set_xlim(df.index.min() - 1, df.index.max() + 1)
     ax[2].set_ylabel("Length of '%s' [days]" % (season.capitalize(),))
