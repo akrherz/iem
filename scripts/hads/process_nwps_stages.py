@@ -5,21 +5,29 @@ Called from windrose/daily_drive_network.py
 
 import click
 import requests
-from pyiem.database import get_dbconn
+from pyiem.database import get_sqlalchemy_conn, sql_helper
 from pyiem.network import Table as NetworkTable
 from pyiem.util import logger
+from sqlalchemy.engine import Connection
 
 LOG = logger()
 DICTION = ("action", "minor", "moderate", "major")
+COUNTS = {
+    "updates": 0,
+    "not_found_nwps": 0,
+}
 
 
-def process_site(mcursor, nwsli: str, meta: dict):
+def process_site(dbconn: Connection, nwsli: str, meta: dict):
     """Do our processing work"""
 
     url = f"https://api.water.noaa.gov/nwps/v1/gauges/{nwsli}"
 
     try:
         res = requests.get(url, timeout=30)
+        if res.status_code == 404:
+            COUNTS["not_found_nwps"] += 1
+            return
         if res.status_code != 200:
             LOG.info("Failed to fetch %s, got %s", url, res.status_code)
             return
@@ -49,23 +57,25 @@ def process_site(mcursor, nwsli: str, meta: dict):
         return
 
     LOG.info("updating %s with %s", nwsli, msg)
-    mcursor.execute(
-        """
+    dbconn.execute(
+        sql_helper("""
         UPDATE stations SET
-        sigstage_action = %s,
-        sigstage_minor = %s,
-        sigstage_moderate = %s,
-        sigstage_major = %s
-        WHERE iemid = %s
-    """,
-        (
-            meta.get("sigstage_action"),
-            meta.get("sigstage_minor"),
-            meta.get("sigstage_moderate"),
-            meta.get("sigstage_major"),
-            meta["iemid"],
-        ),
+        sigstage_action = :sigstage_action,
+        sigstage_minor = :sigstage_minor,
+        sigstage_moderate = :sigstage_moderate,
+        sigstage_major = :sigstage_major
+        WHERE iemid = :iemid
+    """),
+        {
+            "sigstage_action": meta.get("sigstage_action"),
+            "sigstage_minor": meta.get("sigstage_minor"),
+            "sigstage_moderate": meta.get("sigstage_moderate"),
+            "sigstage_major": meta.get("sigstage_major"),
+            "iemid": meta["iemid"],
+        },
     )
+    dbconn.commit()
+    COUNTS["updates"] += 1
 
 
 @click.command()
@@ -73,12 +83,14 @@ def process_site(mcursor, nwsli: str, meta: dict):
 def main(network):
     """Go Main Go"""
     nt = NetworkTable(network)
-    with get_dbconn("mesosite", rw=True) as dbconn:
+    with get_sqlalchemy_conn("mesosite", rw=True) as dbconn:
         for sid, meta in nt.sts.items():
-            mcursor = dbconn.cursor()
-            process_site(mcursor, sid, meta)
-            mcursor.close()
-            dbconn.commit()
+            process_site(dbconn, sid, meta)
+    LOG.warning(
+        "Processing complete. Updates: %s, Not Found NWPS: %s",
+        COUNTS["updates"],
+        COUNTS["not_found_nwps"],
+    )
 
 
 if __name__ == "__main__":
