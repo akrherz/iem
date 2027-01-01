@@ -144,8 +144,8 @@ def make_inversion_timing(ctx: Params):
     df["minute"] = df["valid"].dt.hour * 60 + df["valid"].dt.minute
     # F
     df["day"] = (df["valid"] - df["valid"].iloc[0]).dt.days
-    for _, row in df.iterrows():
-        grid[row["day"], row["minute"]] = float(row["delta"])
+    for row in df.itertuples():
+        grid[row.day, row.minute] = float(row.delta)  # type: ignore
     title = f"ISUSM Station: {ctx.sname} :: Inversion Timeseries"
     subtitle = "10 Foot Air Temperature minus 1.5 Foot Air Temperature (F)"
     fig, ax = figure_axes(apctx=ctx, title=title, subtitle=subtitle)
@@ -355,7 +355,7 @@ def make_daily_rad_plot(ctx: Params):
         .rename(columns={"index": "valid"})
     )
     df["jday"] = df["valid"].dt.strftime("%j").astype(int)
-    df = df.join(maxes, on="jday", suffixes=("_", ""))  # type: ignore
+    df = df.join(maxes, on="jday", suffixes=("_", ""))
 
     title = f"ISUSM Station: {ctx.sname} Timeseries\n Daily Solar Radiation"
     (fig, ax) = figure_axes(apctx=ctx, title=title)
@@ -1242,10 +1242,12 @@ def plot1(ctx: Params):
     """Do main plotting logic"""
     with get_sqlalchemy_conn("isuag") as conn:
         df = pd.read_sql(
-            "SELECT * from sm_hourly WHERE "
-            "station = %s and valid BETWEEN %s and %s ORDER by valid ASC",
+            sql_helper("""
+    SELECT * from sm_hourly WHERE
+    station = :station and valid BETWEEN :sts and :ets ORDER by valid ASC
+    """),
             conn,
-            params=(ctx.station, ctx.sts, ctx.ets),
+            params={"station": ctx.station, "sts": ctx.sts, "ets": ctx.ets},
             index_col="valid",
         )
     if df.empty:
@@ -1259,7 +1261,6 @@ def plot1(ctx: Params):
     d50sm = df["vwc50_qc"]
     rain = df["rain_in_tot_qc"]
     tair = df["tair_c_avg_qc"]
-    d04t = df["t4_c_avg_qc"]
     valid = df.index
 
     fig = figure(
@@ -1336,12 +1337,31 @@ def plot1(ctx: Params):
         )
         handles.append(l1)
         labels.append("Air")
-    if not d04t.isnull().all():
+    df2 = df[df["t4_c_avg_qc"].notnull() & df["t4_c_avg_f"].notnull()]
+    if not df2.empty:
         (l2,) = ax[2].plot(
-            valid, c2f(d04t), linewidth=2, color="brown", zorder=2
+            df2.index,
+            c2f(df2["t4_c_avg_qc"]),
+            linewidth=2,
+            color="brown",
+            zorder=2,
         )
         handles.append(l2)
-        labels.append('4" Soil')
+        labels.append('4" Soil Quality Controlled')
+
+    t4_c_avg = df["t4_c_avg"]
+    if t4_c_avg.notnull().any():
+        (l4,) = ax[2].plot(
+            t4_c_avg.index,
+            c2f(t4_c_avg),
+            linewidth=2,
+            color="orange",
+            linestyle="-.",
+            zorder=2,
+        )
+        handles.append(l4)
+        labels.append('4" Soil Raw Observations')
+
     handles.append(l3)
     labels.append("Solar Radiation")
     ax[2].grid(True)
@@ -1350,7 +1370,7 @@ def plot1(ctx: Params):
         labels,
         bbox_to_anchor=(0.5, 1.1),
         loc="center",
-        ncol=3,
+        ncol=4,
     )
     ax[2].set_ylabel("Temperature [°F]")
 
