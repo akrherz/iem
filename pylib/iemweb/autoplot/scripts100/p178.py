@@ -22,7 +22,6 @@ of county/zone based FFG guidance found in the FFG text products.
 
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
-from zoneinfo import ZoneInfo
 
 import pandas as pd
 import pygrib
@@ -105,7 +104,7 @@ def get_description() -> PlotDescription:
 
 def plotter(ctx: Params):
     """Go"""
-    ts = ctx.ts.replace(tzinfo=ZoneInfo("UTC"))
+    ts = ctx.ts.replace(tzinfo=UTC)
     hour = int(ctx.hour)
     ilabel = ctx.ilabel == "yes"
     plot = MapPlot(
@@ -187,7 +186,7 @@ def plotter(ctx: Params):
                 ts2.strftime("%Y/%m/%d/model/ffg/5kmffg_%Y%m%d%H.grib2")
             ) as testfn:
                 if testfn is not None:
-                    grbs = pygrib.index(testfn, "stepRange")
+                    grbs = pygrib.index(testfn, "stepRange")  # type: ignore
                     grb = grbs.select(stepRange=f"0-{hour}")[0]
                     lats, lons = grb.latlons()
                     break

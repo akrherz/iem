@@ -16,4 +16,4 @@ def application(environ: dict, start_response: Callable):
         theService["app"] = Service.load(
             Path(__file__).parent / "tilecache.cfg"
         )
-    return tms_handler(environ, start_response, theService["app"])  # type: ignore
+    return tms_handler(environ, start_response, theService["app"])

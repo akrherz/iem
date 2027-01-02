@@ -123,4 +123,4 @@ def application(environ, start_response):
 
     headers = [("Content-type", "image/png")]
     start_response("200 OK", headers)
-    return [bio.getvalue()]
+    return bio.getvalue()

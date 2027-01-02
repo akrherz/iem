@@ -475,4 +475,5 @@ EOM;
 $content .= $img;
 
 $t->content = $content;
+$t->cache_control = 600;
 $t->render('single.phtml');

@@ -109,8 +109,9 @@ def make_image(e, pil):
         (pil, valid),
     )
     content = ""
-    if cursor.rowcount > 0:
-        content = cursor.fetchone()[0]
+    row = cursor.fetchone()
+    if row is not None:
+        content = row[0]
     pgconn.close()
     return text_image(content)
 

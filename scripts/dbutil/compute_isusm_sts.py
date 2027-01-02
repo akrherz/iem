@@ -17,7 +17,7 @@ def main():
     table = NetworkTable("ISUSM", only_online=False)
 
     icursor.execute(
-        "SELECT station, min(date(valid)), max(date(valid)) from sm_hourly "
+        "SELECT station, min(valid), max(valid) from sm_hourly "
         "GROUP by station ORDER by min ASC"
     )
     for row in icursor:

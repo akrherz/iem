@@ -83,10 +83,11 @@ def plotter(ctx: Params):
             index_col=None,
         )
 
-    for _, row in df.iterrows():
+    for row in df.itertuples():
         res += (
-            "%(year)4i %(m20)4i %(m10)4i %(m0)4i %(m32)4i %(e50)4i "
-            "%(e70)4i %(e80)4i %(e93)4i %(e100)4i\n"
-        ) % row
+            f"{row.year:4d} {row.m20:4d} {row.m10:4d} {row.m0:4d} "
+            f"{row.m32:4d} {row.e50:4d} "
+            f"{row.e70:4d} {row.e80:4d} {row.e93:4d} {row.e100:4d}\n"
+        )
 
     return None, df, res

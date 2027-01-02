@@ -5,7 +5,6 @@ import os
 import subprocess
 import tempfile
 from datetime import UTC, datetime
-from zoneinfo import ZoneInfo
 
 import click
 import numpy as np
@@ -33,15 +32,11 @@ def do_step(
     ptype: bool,
 ):
     """Process the timestep."""
-    valid = (
-        pd.Timestamp(ds.time.values)
-        .to_pydatetime()
-        .replace(tzinfo=ZoneInfo("UTC"))
-    )
+    valid = pd.Timestamp(ds.time.values).to_pydatetime().replace(tzinfo=UTC)
     fxvalid = (
         pd.Timestamp(ds.time.values + toffset)
         .to_pydatetime()
-        .replace(tzinfo=ZoneInfo("UTC"))
+        .replace(tzinfo=UTC)
     )
     fxminutes = toffset / np.timedelta64(1, "m")
     LOG.info("Processing %s %s %s", valid, fxvalid, fxminutes)
@@ -127,7 +122,8 @@ def do_step(
             (r, g, b) = hex2color(c)
             palette.extend([int(r * 255), int(g * 255), int(b * 255)])
     png = Image.fromarray(raster)
-    png.putpalette(palette)
+    if palette is not None:
+        png.putpalette(palette)
     png.save(pngtemp)
     cmd = [
         "pqinsert",
