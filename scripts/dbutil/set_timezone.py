@@ -70,7 +70,7 @@ def main():
                     "SELECT tzname from networks where id = %s", (network,)
                 )
                 if mcursor2.rowcount == 1:
-                    tzname = mcursor2.fetchone()["tzname"]
+                    tzname = mcursor2.fetchone()["tzname"]  # type: ignore
                     LOG.info("%s using network default of %s", sid, tzname)
                     mcursor2.execute(
                         """

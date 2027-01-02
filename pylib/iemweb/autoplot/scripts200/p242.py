@@ -5,6 +5,7 @@ id for it to be of any usage. Perhaps this autoplot will become more useful
 in the future for interactive use!
 """
 
+from datetime import UTC
 from textwrap import wrap
 from typing import Annotated
 from zoneinfo import ZoneInfo
@@ -96,7 +97,7 @@ def overlay_info(fig, df: gpd.GeoDataFrame):
         xpos = 0.5
         for typetext, gdf in df.groupby("typetext"):
             msg += f"_____ {typetext} _____\n"
-            for _, row in gdf.iterrows():
+            for row in gdf.itertuples():
                 if lines > 30:
                     fig.text(
                         xpos,
@@ -109,7 +110,7 @@ def overlay_info(fig, df: gpd.GeoDataFrame):
                     msg = f"_____ {typetext} _____\n"
                     xpos += 0.2
                     lines = 1
-                msg += f"{row['city']} {row['magnitude']}\n"
+                msg += f"{row.city} {row.magnitude}\n"
                 lines += 1
         fig.text(
             xpos,
@@ -163,7 +164,7 @@ def get_df(table, product_id) -> gpd.GeoDataFrame:
             ],
         )  # type: ignore
     if not df.empty:
-        df["utc_valid"] = df["utc_valid"].dt.tz_localize(ZoneInfo("UTC"))
+        df["utc_valid"] = df["utc_valid"].dt.tz_localize(UTC)
         nt = NetworkTable("WFO")
         wfo = product_id[14:17]
         if wfo not in nt.sts:
@@ -222,11 +223,11 @@ def plotter(ctx: Params):
     )
     for typ, gdf in df.to_crs(mp.panels[0].crs).groupby("type"):
         if typ in ["R", "S"]:
-            for _, row in gdf.iloc[::-1].iterrows():
+            for row in gdf.iloc[::-1].itertuples():
                 mp.panels[0].ax.text(
-                    row["geom"].x,
-                    row["geom"].y,
-                    row["magnitude"],
+                    row.geom.x,  # type: ignore
+                    row.geom.y,  # type: ignore
+                    row.magnitude,
                     color="k",
                     zorder=Z_OVERLAY2 + 1,
                 ).set_path_effects(PE)
@@ -242,10 +243,10 @@ def plotter(ctx: Params):
             )
             continue
         img = get_image(pngfn)
-        for _, row in gdf.iterrows():
+        for row in gdf.itertuples():
             ab = AnnotationBbox(
                 img,
-                (row["geom"].x, row["geom"].y),
+                (row.geom.x, row.geom.y),  # type: ignore
                 frameon=False,
                 zorder=Z_OVERLAY2,
             )

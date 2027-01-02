@@ -7,6 +7,7 @@ Run from hrrr_jobs.py
 import glob
 import subprocess
 import tempfile
+from datetime import UTC
 from zoneinfo import ZoneInfo
 
 import click
@@ -47,7 +48,7 @@ def run(tmpdir, valid, routes):
             now = (
                 pd.Timestamp(ds.time.values + toffset)
                 .to_pydatetime()
-                .replace(tzinfo=ZoneInfo("UTC"))
+                .replace(tzinfo=UTC)
                 .astimezone(ZoneInfo("America/Chicago"))
             )
             if lats is None:
@@ -119,7 +120,7 @@ def run(tmpdir, valid, routes):
 @click.option("--force", default=False, is_flag=True)
 def main(valid, is_realtime, force: bool):
     """Go Main"""
-    valid = valid.replace(tzinfo=ZoneInfo("UTC"))
+    valid = valid.replace(tzinfo=UTC)
     routes = "ac" if is_realtime else "a"
     LOG.info("valid: %s routes: %s", valid, routes)
 

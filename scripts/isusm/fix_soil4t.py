@@ -75,8 +75,9 @@ def do_checks(
         if pd.isna(row[obcol]) or row["force_qc"]:
             setval(conn, qcdf, station, col, row[obcol], dt, row[col], "E")  # type: ignore
             continue
-        # Passes if value within 2 C of IEMRE
-        if abs(row[obcol] - row[col]) <= 2:
+        # 2 C was found to be a bit too tight gh1890
+        # Passes if value within 4 C of IEMRE
+        if abs(row[obcol] - row[col]) <= 4:
             LOG.info(
                 "%s passes2c %s ob:%.2f iemre:%.2f",
                 station,

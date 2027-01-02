@@ -21,7 +21,7 @@ PIL_IGNORE = (
 ).split()
 for abbr in state_names:
     # SCNWSH, le sigh
-    PIL_IGNORE.append(f"SCN{abbr}")
+    PIL_IGNORE.append(f"SCN{abbr}")  # type: ignore
 
 
 def main():

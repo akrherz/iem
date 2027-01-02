@@ -56,7 +56,14 @@ class Schema(CGIModel):
             min_length=4,
         ),
     ] = "KDSM"
-    year: Annotated[int, Field(description="The year of interest")] = 2019
+    year: Annotated[
+        int,
+        Field(
+            ge=2000,
+            le=date.today().year + 1,
+            description="The year of interest",
+        ),
+    ] = 2019
 
 
 def departure(ob, climo):

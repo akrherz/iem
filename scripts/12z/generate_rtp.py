@@ -224,9 +224,9 @@ def main(job):
                 if sid in data.index:
                     row = data.loc[sid]
                     if not pd.isna(row["max_tmpf"]):
-                        my_high = int(row["max_tmpf"].round(0))
+                        my_high = int(row["max_tmpf"].round(0))  # type: ignore
                     if not pd.isna(row["min_tmpf"]):
-                        my_low = int(row["min_tmpf"].round(0))
+                        my_low = int(row["min_tmpf"].round(0))  # type: ignore
                     if not pd.isna(row["precip"]):
                         if 0 < row["precip"] < 0.009:
                             my_precip = "T"

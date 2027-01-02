@@ -255,7 +255,7 @@ def plotter(ctx: Params):
     def m(valid):
         """Convert to our local timestamp."""
         return (
-            valid.tz_localize(ZoneInfo("UTC"))
+            valid.tz_localize(UTC)
             .astimezone(ZoneInfo(tzname))
             .strftime(TFORMAT)
         )
